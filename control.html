@@ -3,20 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Cobranza</title>
+    <title>Ficha de cobranza</title>
     <script>
-        // Restore theme preference before first paint to prevent theme flash
+        // Tema: sigue al sistema, salvo que hayas elegido uno con el botón de sol/luna
         (function () {
             try {
-                var savedTheme = localStorage.getItem('control_html_theme');
-                var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                var isDark = savedTheme ? savedTheme === 'dark' : prefersDark;
-                document.documentElement.classList.toggle('dark', isDark);
-            } catch (err) {
-                document.documentElement.classList.add('dark');
-            }
+                var t = localStorage.getItem('tema');
+                var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', dark);
+            } catch (e) {}
         })();
     </script>
+    <!-- Ícono y nombre para accesos directos (pantalla de inicio / escritorio) -->
+    <meta name="theme-color" content="#0a0f1d">
+    <meta name="apple-mobile-web-app-title" content="Panel">
+    <meta name="application-name" content="Panel">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -39,49 +44,83 @@
             }
         };
     </script>
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- OCR para PDF escaneados (se usa solo si el PDF no contiene texto seleccionable) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- PDF.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
         body {
             font-family: 'Inter', sans-serif;
             background-color: #f4f6f9;
             color: #0f172a;
             overflow-x: hidden;
         }
+        /* ===== MODO OSCURO SUAVIZADO ===== */
+        html.dark { color-scheme: dark; }
+        html.dark body { background-color: #080d1a; color: #d5dcea; }
+        html.dark .bg-white { background-color: #111a2e; }
+        html.dark .bg-slate-50 { background-color: #0c1324; }
+        html.dark .bg-slate-100 { background-color: #1b2540; }
+        html.dark .hover\:bg-slate-50:hover { background-color: #18233d; }
+        html.dark .hover\:bg-slate-100:hover { background-color: #202c4a; }
+        html.dark .hover\:bg-slate-200:hover { background-color: #2a3858; }
+        html.dark .border-slate-100 { border-color: #1c2840; }
+        html.dark .border-slate-200 { border-color: #24324d; }
+        html.dark .border-slate-300 { border-color: #33415f; }
+        html.dark .hover\:border-slate-300:hover { border-color: #3f5075; }
+        html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1c2840; }
+        html.dark .text-navy-900, html.dark .hover\:text-navy-900:hover { color: #e8edf7; }
+        html.dark .text-slate-800, html.dark .text-slate-700 { color: #d5dcea; }
+        html.dark .text-slate-600 { color: #b5bfd3; }
+        html.dark .text-slate-500 { color: #94a0b8; }
+        html.dark .text-slate-400 { color: #7d89a3; }
+        html.dark .hover\:text-slate-600:hover { color: #b5bfd3; }
+        html.dark .text-bordo-700, html.dark .hover\:text-bordo-700:hover { color: #fda4af; }
+        html.dark .text-emerald-700 { color: #34d399; }
+        html.dark .text-emerald-800, html.dark .text-emerald-600 { color: #6ee7b7; }
+        html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18); }
+        html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.12); }
+        html.dark .bg-emerald-50\/40 { background-color: rgba(16, 185, 129, 0.10); }
+        html.dark .border-emerald-300 { border-color: rgba(52, 211, 153, 0.45); }
+        html.dark .border-emerald-400 { border-color: rgba(52, 211, 153, 0.55); }
+        html.dark .bg-bordo-700\/10, html.dark .bg-bordo-600\/10 { background-color: rgba(251, 113, 133, 0.14); }
+        html.dark .border-bordo-600\/20 { border-color: rgba(251, 113, 133, 0.3); }
+        html.dark .bg-navy-900 { background-color: #223052; }
+        html.dark .hover\:bg-navy-800:hover { background-color: #2c3d66; }
+        html.dark input, html.dark select, html.dark textarea { background-color: #0f1729; color: #e8edf7; }
+        html.dark input::placeholder, html.dark textarea::placeholder { color: #64718c; }
 
-        /* Softened Option 3 dark and light mode surfaces and low-intrusion borders */
-        html.dark body {
-            background-color: #080d1a;
-            color: #e2e8f0;
+        /* Encabezado superior sólido, opaco e inamovible */
+        #mainFixedHeader {
+            background-color: #0a0f1d;
+            color: #f8fafc;
+            opacity: 1;
         }
-        html.dark .soft-surface {
-            background-color: #111a2e;
-            border-color: #24324d;
-        }
-        html.dark .soft-inset {
-            background-color: #0c1324;
-            border-color: #1c2840;
-        }
-        html.dark .soft-muted {
-            color: #94a3b8;
-        }
-        html.dark .soft-heading {
-            color: #f1f5f9;
+        html.dark #mainFixedHeader {
+            background-color: #0a0f1d;
+            color: #f8fafc;
+            opacity: 1;
         }
 
-        /* 5px minimalist solo-red flashing indicator for due/overdue installments */
-        .dot-5px {
+        /* Indicador rojo minimalista de 5px con parpadeo suave */
+        .pulse-dot {
             display: inline-block;
             width: 5px;
             height: 5px;
             border-radius: 9999px;
-            background-color: #ef4444;
+            background: #ef4444;
             flex-shrink: 0;
-            animation: blinkSoloRed5px 1.85s ease-in-out infinite;
+            animation: pulseSoft5px 1.85s ease-in-out infinite;
         }
-        @keyframes blinkSoloRed5px {
+        @keyframes pulseSoft5px {
             0%, 100% {
                 opacity: 1;
                 box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
@@ -91,982 +130,1297 @@
                 box-shadow: 0 0 0 3px rgba(239, 68, 68, 0);
             }
         }
-        @media (prefers-reduced-motion: reduce) {
-            .dot-5px { animation: none; }
+        @media (prefers-reduced-motion: reduce) { .pulse-dot { animation: none; } }
+
+        /* Íconos flotantes frontales con igual opacidad suave */
+        .floating-action-icon {
+            opacity: 0.55;
+            transition: opacity 0.15s ease, color 0.15s ease;
+        }
+        .floating-action-icon:hover {
+            opacity: 0.85;
         }
 
-        /* Monthly earnings popover transition */
-        .profit-popover {
+        /* Sin flechitas en los campos numéricos */
+        input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+        input[type=number]::-webkit-outer-spin-button,
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        /* El panel no se dibuja hasta que Firebase confirme que la cuenta tiene permiso */
+        body:not(.cloud-ok) > header,
+        body:not(.cloud-ok) > main {
+            display: none !important;
+        }
+
+        /* Tooltip en Historial */
+        .hist-tooltip {
             opacity: 0;
             visibility: hidden;
-            transform: translateY(-4px);
+            transform: translateY(4px);
             transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
         }
-        .profit-popover.open {
+        .hist-tooltip.top-mode {
+            transform: translateY(-4px);
+        }
+        .hist-trigger:hover .hist-tooltip,
+        .hist-trigger.active .hist-tooltip {
             opacity: 1;
             visibility: visible;
             transform: translateY(0);
         }
 
-        /* Remove number input spinners */
-        input[type=number] {
-            -moz-appearance: textfield;
-            appearance: textfield;
+        /* Tooltip flotante en Ganancia Mensual */
+        .profit-tooltip {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px);
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
         }
-        input[type=number]::-webkit-outer-spin-button,
-        input[type=number]::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
+        .profit-tooltip.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
         }
     </style>
+    <script>
+        window.addEventListener('error', function (ev) {
+            var m = document.getElementById('loginMsg');
+            if (m) m.textContent = 'Error de carga: ' + (ev.message || 'desconocido') + (ev.lineno ? ' (línea ' + ev.lineno + ')' : '');
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+            var m = document.getElementById('loginMsg');
+            var r = ev.reason;
+            if (m) m.textContent = 'Error de conexión: ' + (r && (r.code || r.message) ? (r.code || r.message) : String(r));
+        });
+    </script>
 </head>
-<body class="min-h-screen pb-12">
+<body class="min-h-screen text-slate-800 pb-12">
 
-    <!-- Manual Loan / Edit Modal (Client Name and Loan fields only) -->
-    <div id="manualModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4" onclick="closeManualModal()">
-        <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl shadow-xl p-4 w-full max-w-sm space-y-3" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between">
-                <h2 id="modalHeading" class="text-sm font-bold soft-heading">Nuevo préstamo</h2>
-                <button
-                    type="button"
-                    onclick="closeManualModal()"
-                    aria-label="Cerrar ventana"
-                    class="p-1 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition"
-                >
+    <!-- PANTALLA DE ACCESO (cerradura) -->
+    <div id="loginScreen" class="fixed inset-0 z-[60] bg-navy-950 flex items-center justify-center p-6">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl text-center space-y-4">
+            <div class="bg-bordo-700 text-white w-10 h-10 rounded-lg flex items-center justify-center mx-auto">
+                <i data-lucide="lock" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h2 class="font-bold text-navy-900 text-base">Ficha de cobranza</h2>
+                <p id="loginMsg" class="text-xs text-slate-500 mt-1">Conectando…</p>
+            </div>
+            <button id="loginBtn" onclick="cloudApi.login()" class="hidden w-full bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-lg transition">
+                Entrar con Google
+            </button>
+        </div>
+    </div>
+
+    <!-- FORMULARIO MANUAL / EDICIÓN -->
+    <div id="manualModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-md border border-slate-200/90 p-5 w-full max-w-md max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold text-navy-900 text-sm flex items-center gap-2">
+                    <i data-lucide="pencil-line" class="w-4 h-4 text-bordo-700"></i> <span id="mTitle">Cliente sin pagaré</span>
+                </h2>
+                <button onclick="closeManualForm()" class="text-slate-400 hover:text-slate-600 p-1" title="Cerrar">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-
-            <div class="space-y-2.5">
+            <div class="space-y-3">
                 <div>
-                    <label for="fNombre" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Nombre del cliente</label>
-                    <input
-                        type="text"
-                        id="fNombre"
-                        placeholder="Ej: Valeria Córdoba"
-                        class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                    >
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nombre y apellido, o apodo</label>
+                    <input type="text" id="mNombre" placeholder="Ej: Juan Pérez" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
                 </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label for="fMonto" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Monto prestado ($)</label>
-                        <input
-                            type="text"
-                            inputmode="numeric"
-                            id="fMonto"
-                            placeholder="0"
-                            oninput="formatCurrencyInput(this); refreshLoanPreview()"
-                            class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading tabular-nums focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                        >
+                <div class="grid grid-cols-2 gap-3">
+                    <div id="mDniWrap">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">DNI <span class="font-normal text-slate-400">(opcional)</span></label>
+                        <input type="text" inputmode="numeric" id="mDni" placeholder="Ej: 38.456.789" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
                     </div>
-                    <div>
-                        <label for="fInteres" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Interés (%)</label>
-                        <input
-                            type="number"
-                            inputmode="decimal"
-                            min="0"
-                            step="any"
-                            id="fInteres"
-                            placeholder="20"
-                            oninput="refreshLoanPreview()"
-                            class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading tabular-nums focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                        >
+                    <div id="mTelWrap">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Celular <span class="font-normal text-slate-400">(opcional)</span></label>
+                        <input type="tel" inputmode="tel" id="mTelefono" placeholder="Ej: 387 512-3456" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
                     </div>
                 </div>
-
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label for="fCuotas" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Cuotas</label>
-                        <input
-                            type="number"
-                            inputmode="numeric"
-                            min="1"
-                            max="60"
-                            id="fCuotas"
-                            placeholder="3"
-                            oninput="refreshLoanPreview()"
-                            class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading tabular-nums focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                        >
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Monto prestado ($)</label>
+                        <input type="text" inputmode="numeric" autocomplete="off" id="mMonto" placeholder="0" oninput="formatMonto(this); updateManualPreview()" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
                     </div>
                     <div>
-                        <label for="fFecha" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Fecha</label>
-                        <input
-                            type="date"
-                            id="fFecha"
-                            class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                        >
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Interés (%)</label>
+                        <input type="number" inputmode="decimal" min="0" step="any" id="mInteres" placeholder="0" oninput="updateManualPreview()" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
                     </div>
                 </div>
-
-                <div id="fLoanSummary" class="soft-inset bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-[11px] soft-muted text-slate-500 text-center tabular-nums">
-                    Ingresá monto, interés y cuotas para calcular.
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cantidad de cuotas</label>
+                        <input type="number" inputmode="numeric" min="1" max="60" id="mCuotas" placeholder="1" oninput="updateManualPreview()" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
+                    </div>
+                    <div id="mFrecWrap">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Plazo de pagos</label>
+                        <select id="mFrecuencia" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none bg-white">
+                            <option value="semanal">Semanal</option>
+                            <option value="quincenal">Quincenal</option>
+                            <option value="mensual" selected>Mensual</option>
+                        </select>
+                    </div>
                 </div>
-
-                <p id="fError" class="hidden text-[11px] font-semibold text-bordo-700 dark:text-rose-400"></p>
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fecha</label>
+                    <input type="date" id="mFecha" class="w-full text-sm p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-800 focus:outline-none">
+                </div>
+                <p id="mPreview" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-lg p-2 text-center">Completá monto, interés y cuotas para ver el total.</p>
+                <p id="mError" class="hidden text-[11px] text-bordo-700 font-semibold"></p>
             </div>
-
-            <div class="flex gap-2 pt-1">
-                <button
-                    type="button"
-                    onclick="closeManualModal()"
-                    class="flex-1 h-9 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-                >
-                    Cancelar
-                </button>
-                <button
-                    type="button"
-                    onclick="saveLoanForm()"
-                    class="flex-1 h-9 rounded-xl text-xs font-semibold bg-bordo-700 hover:bg-bordo-800 text-white transition"
-                >
-                    Guardar
-                </button>
+            <div class="flex gap-2 mt-4">
+                <button onclick="closeManualForm()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold h-10 rounded-lg transition">Cancelar</button>
+                <button onclick="saveManualClient()" id="mSaveBtn" class="flex-1 bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-lg transition">Guardar cliente</button>
             </div>
         </div>
     </div>
 
-    <!-- Main Mobile Container -->
-    <div class="max-w-md mx-auto px-3 pt-20">
-
-        <!-- Solid, Opaque, Immovable Top Header Bar -->
-        <header id="topBar" class="fixed top-0 left-0 right-0 z-40 w-full bg-[#ffffff] dark:bg-[#0a0f1d] text-[#0f172a] dark:text-[#f1f5f9] border-b border-slate-200 dark:border-slate-800 shadow-sm">
-            <div class="max-w-md mx-auto px-3 h-14 flex items-center justify-between gap-2 bg-[#ffffff] dark:bg-[#0a0f1d]">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="bg-bordo-700 text-white w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
-                        <i data-lucide="wallet" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h1 class="font-bold text-sm tracking-tight truncate">Cobranzas</h1>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Seguimiento y control</p>
+    <!-- ENCABEZADO SUPERIOR FIJO, SÓLIDO E INAMOVIBLE -->
+    <header id="mainFixedHeader" class="fixed top-0 left-0 right-0 z-40 w-full bg-[#0a0f1d] text-white border-b border-slate-800/90 shadow-md">
+        <div class="max-w-6xl mx-auto px-3 sm:px-4 flex items-center justify-between h-14 gap-2 bg-[#0a0f1d]">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="bg-bordo-700 text-white w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+                    <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <h1 class="font-bold text-sm tracking-wide text-slate-100 leading-tight truncate text-left">Ficha de cobranza</h1>
+                    <p class="text-[10px] text-slate-400 leading-tight truncate text-left mt-0.5">Panel de Control & Historial de Clientes</p>
+                </div>
+            </div>
+            <div class="flex items-center shrink-0">
+                <input type="file" id="clientFileInput" accept="application/pdf,.txt,.json,.csv" class="hidden" onchange="handleClientFileSelect(event)">
+                <div class="relative" id="addMenuWrap">
+                    <button type="button" onclick="toggleAddMenu(event)" class="bg-bordo-700 hover:bg-bordo-800 text-white text-[11px] font-semibold h-8 px-2.5 rounded-lg transition inline-flex items-center justify-center gap-1 shadow-sm whitespace-nowrap">
+                        <i data-lucide="plus" class="w-3 h-3 stroke-[1.75] shrink-0"></i>
+                        <span class="leading-none self-center">Carga</span>
+                    </button>
+                    <div id="addMenu" class="hidden absolute right-0 top-full mt-2 w-40 bg-white rounded-lg shadow-lg border border-slate-200/90 overflow-hidden z-50">
+                        <button type="button" onclick="closeAddMenu(); openManualForm()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                            <i data-lucide="pencil-line" class="w-3.5 h-3.5 text-bordo-700 shrink-0"></i> Manual
+                        </button>
+                        <button type="button" onclick="closeAddMenu(); document.getElementById('clientFileInput').click()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-t border-slate-100">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-bordo-700 shrink-0"></i> Pagaré
+                        </button>
                     </div>
                 </div>
+                <button id="themeBtn" type="button" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" class="ml-1.5 sm:ml-2 bg-navy-800 hover:bg-slate-700 text-slate-300 h-8 w-8 rounded-lg transition inline-flex items-center justify-center shrink-0">
+                    <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="cloudApi.logout()" title="Salir" class="ml-1.5 sm:ml-2 bg-navy-800 hover:bg-slate-700 text-slate-300 h-8 w-8 rounded-lg transition inline-flex items-center justify-center shrink-0">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
 
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- Slightly smaller lighter-weight '+' Cargar dropdown (Manual and Pagaré) -->
-                    <div class="relative" id="cargarMenuWrap">
-                        <button
-                            type="button"
-                            onclick="toggleCargarMenu(event)"
-                            class="bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-8 px-2.5 rounded-xl transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap"
-                        >
-                            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[1.75] shrink-0"></i>
-                            <span class="leading-none">Cargar</span>
-                        </button>
+    <main class="max-w-6xl mx-auto px-4 pt-20 space-y-6">
 
-                        <div
-                            id="cargarMenu"
-                            class="hidden absolute right-0 top-full mt-2 w-40 bg-[#ffffff] dark:bg-[#111a2e] text-slate-800 dark:text-slate-100 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50"
-                        >
-                            <button
-                                type="button"
-                                onclick="closeCargarMenu(); openManualModal()"
-                                class="w-full text-left px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 transition"
-                            >
-                                <i data-lucide="pencil-line" class="w-3.5 h-3.5 text-bordo-700 dark:text-rose-400 shrink-0"></i>
-                                <span>Manual</span>
-                            </button>
-                            <button
-                                type="button"
-                                onclick="closeCargarMenu(); triggerPagareInput()"
-                                class="w-full text-left px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 transition"
-                            >
-                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-bordo-700 dark:text-rose-400 shrink-0"></i>
-                                <span>Pagaré</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <input type="file" id="pagareFileInput" accept=".txt,.json,.csv,.pdf" class="hidden" onchange="handlePagareFile(event)">
-
-                    <!-- Theme Switcher Button -->
-                    <button
-                        type="button"
-                        id="themeBtn"
-                        onclick="toggleTheme()"
-                        aria-label="Cambiar tema claro u oscuro"
-                        class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 w-8 rounded-xl transition inline-flex items-center justify-center shrink-0"
-                    >
-                        <i data-lucide="sun" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Exit / Lock Session Button -->
-                    <button
-                        type="button"
-                        onclick="exitSessionView()"
-                        title="Salir"
-                        aria-label="Salir"
-                        class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 px-2.5 rounded-xl text-[11px] font-semibold transition inline-flex items-center justify-center gap-1 shrink-0"
-                    >
-                        <i data-lucide="log-out" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                        <span>Salir</span>
+        <div id="customAlertModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200/90 space-y-4">
+                <div class="flex items-center gap-3 text-bordo-700">
+                    <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                    <h3 class="font-bold text-navy-900 text-base" id="alertTitle">Atención</h3>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line" id="alertMessage">Mensaje de alerta</p>
+                <div class="flex justify-end pt-2">
+                    <button onclick="closeCustomAlert()" class="bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                        Entendido
                     </button>
                 </div>
             </div>
-        </header>
-
-        <!-- Inline Notice Message Bar -->
-        <div
-            id="noticeBar"
-            class="hidden soft-surface bg-white border border-rose-300/70 dark:border-rose-800/60 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 shadow-sm mb-3.5"
-        >
-            <span id="noticeText" class="font-medium text-bordo-700 dark:text-rose-300"></span>
-            <button type="button" onclick="hideNotice()" class="text-[11px] font-bold underline shrink-0">Cerrar</button>
         </div>
 
-        <!-- TOP SECTION: Asymmetric Summary Grid + Activos / Finalizados ABOVE the Horizontal Divider -->
-        <section class="space-y-2.5" aria-label="Resumen principal">
-            <div class="grid grid-cols-2 gap-2.5 items-stretch">
-                <!-- Primary Metric Left: Saldo Pendiente -->
-                <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between min-w-0">
-                    <span class="text-[11px] font-medium soft-muted text-slate-500">Saldo Pendiente</span>
-                    <div class="mt-2">
-                        <span id="statPending" class="text-xl font-extrabold text-bordo-700 dark:text-rose-400 tabular-nums block truncate">$0</span>
-                        <span id="statPendingSub" class="text-[10px] soft-muted text-slate-400 block mt-0.5 truncate">0 cuotas pendientes</span>
-                    </div>
-                </div>
+        <!-- Indicador de procesamiento -->
+        <div id="loadingModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div class="bg-navy-900 text-white rounded-xl max-w-sm w-full p-6 shadow-2xl border border-slate-700 text-center space-y-4">
+                <div class="w-12 h-12 border-4 border-bordo-700 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <h3 class="font-bold text-sm">Leyendo Pagaré Digital...</h3>
+                <p class="text-xs text-slate-400">Extrayendo datos de cliente automáticamente.</p>
+            </div>
+        </div>
 
-                <!-- Primary Metric Right: Ganancia del mes with Interactive Monthly Tooltip -->
-                <div class="relative min-w-0" id="profitWrap">
-                    <button
-                        type="button"
-                        onclick="toggleProfitPopover(event)"
-                        aria-expanded="false"
-                        aria-controls="profitPopover"
-                        class="w-full h-full soft-surface bg-white border border-slate-200/90 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between text-left transition"
-                    >
-                        <div class="flex items-start justify-between gap-1 w-full">
-                            <span id="statProfitMonth" class="text-[11px] font-medium soft-muted text-slate-500 leading-tight truncate">
-                                Ganancia del mes
-                            </span>
-                            <span id="profitArrow" class="text-emerald-700 dark:text-emerald-400 shrink-0 transition-transform duration-150">
-                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                            </span>
-                        </div>
-                        <div class="mt-2 w-full">
-                            <span id="statProfitAmount" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums block truncate">$0</span>
-                            <span id="statProfitCuotas" class="text-[10px] soft-muted text-slate-400 block mt-0.5 truncate">0 cuotas cobradas</span>
-                        </div>
-                    </button>
+        <!-- JERARQUÍA ASIMÉTRICA DEL PANEL SUPERIOR + ACTIVOS Y FINALIZADOS -->
+        <section class="grid grid-cols-2 gap-2.5">
+            <!-- Fila 1 Izquierda: Saldo Total Pendiente -->
+            <div class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm flex flex-col justify-between min-w-0">
+                <span class="text-[11px] text-slate-500 font-medium block truncate">Saldo Total Pendiente</span>
+                <span id="statTotalPending" class="text-lg sm:text-2xl font-bold text-bordo-700 tabular-nums mt-1 truncate">$0</span>
+            </div>
 
-                    <!-- Monthly Earnings Breakdown Tooltip -->
-                    <div
-                        id="profitPopover"
-                        onclick="event.stopPropagation()"
-                        class="profit-popover absolute right-0 top-full mt-2 w-64 soft-surface bg-white border border-slate-200/90 rounded-2xl shadow-xl p-3 z-40"
-                    >
-                        <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800">
-                            <span class="text-[10px] font-bold uppercase tracking-wider soft-muted text-slate-400">Desglose mensual</span>
-                            <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">Ganancia</span>
-                        </div>
-                        <div id="profitMonthsRows" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            <!-- Fila 1 Derecha: Ganancia Mensual con flecha arriba-derecha y tooltip -->
+            <div id="profitWrap" class="relative min-w-0">
+                <button type="button" onclick="toggleProfitTooltip(event)" class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm flex flex-col justify-between text-left w-full h-full hover:border-slate-300 transition">
+                    <div class="flex items-start justify-between gap-1 w-full">
+                        <span id="statProfitLabel" class="text-[11px] text-slate-500 font-medium leading-tight truncate">Ganancia del mes</span>
+                        <span id="profitArrowWrap" class="text-emerald-700 shrink-0 -mt-0.5 -mr-0.5 transition-transform duration-200">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </span>
                     </div>
+                    <div class="mt-1 w-full">
+                        <span id="statProfit" class="text-lg sm:text-2xl font-bold text-emerald-700 tabular-nums block truncate">$0</span>
+                        <span id="statProfitCount" class="text-[10px] text-slate-400 block truncate">0 cuotas cobradas</span>
+                    </div>
+                </button>
+
+                <div id="profitTooltip" onclick="event.stopPropagation()" class="profit-tooltip absolute right-0 top-full mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-200/90 z-40 px-3.5 py-2">
+                    <div id="profitList" class="divide-y divide-slate-100"></div>
                 </div>
             </div>
 
-            <!-- Activos and Finalizados row sitting ABOVE the horizontal divider -->
-            <div class="grid grid-cols-2 gap-2.5">
-                <div class="soft-surface bg-white border border-slate-200/90 rounded-xl px-3.5 py-2 shadow-sm flex items-center justify-between gap-2 min-w-0">
-                    <span class="text-[11px] font-medium soft-muted text-slate-500 truncate">Activos</span>
-                    <span id="pillActivos" class="text-sm font-bold soft-heading tabular-nums shrink-0">0</span>
-                </div>
-                <div class="soft-surface bg-white border border-slate-200/90 rounded-xl px-3.5 py-2 shadow-sm flex items-center justify-between gap-2 min-w-0">
-                    <span class="text-[11px] font-medium soft-muted text-slate-500 truncate">Finalizados</span>
-                    <span id="pillFinalizados" class="text-sm font-bold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">0</span>
-                </div>
+            <!-- Fila 2 Izquierda: Píldora Clientes Activos -->
+            <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                <span class="text-[11px] text-slate-500 font-medium truncate">Clientes Activos</span>
+                <span id="statActiveClients" class="text-sm font-bold text-navy-900 tabular-nums shrink-0">0</span>
+            </div>
+
+            <!-- Fila 2 Derecha: Píldora Finalizados -->
+            <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200/90 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                <span class="text-[11px] text-slate-500 font-medium truncate">Finalizados</span>
+                <span id="statHistoryCount" class="text-sm font-bold text-emerald-700 tabular-nums shrink-0">0</span>
             </div>
         </section>
 
-        <!-- Subtle Horizontal Divider Line with Extra Vertical Breathing Room Before Seguimiento / Historial -->
-        <div class="my-5 border-t border-slate-200/80 dark:border-slate-800/85" role="separator"></div>
-
-        <!-- LOWER SECTION: Seguimiento & Historial Tabs and Lists -->
-        <div class="space-y-3">
-            <div class="soft-inset bg-slate-200/60 border border-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
-                <button
-                    type="button"
-                    id="tabSeguimiento"
-                    onclick="switchTab('seguimiento')"
-                    class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
-                >
-                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                    <span>Seguimiento</span>
-                    <span id="badgeSeguimiento" class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums">0</span>
-                </button>
-                <button
-                    type="button"
-                    id="tabHistorial"
-                    onclick="switchTab('historial')"
-                    class="py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
-                >
-                    <i data-lucide="archive" class="w-3.5 h-3.5"></i>
-                    <span>Historial</span>
-                    <span id="badgeHistorial" class="px-1.5 py-0.2 rounded-full text-[10px] tabular-nums">0</span>
-                </button>
-            </div>
-
-            <!-- SEGUIMIENTO SECTION -->
-            <section id="viewSeguimiento" class="space-y-2.5" aria-label="Seguimiento">
-                <div id="seguimientoCards" class="space-y-2.5"></div>
-            </section>
-
-            <!-- HISTORIAL SECTION -->
-            <section id="viewHistorial" class="hidden space-y-2" aria-label="Historial">
-                <div id="historialCards" class="space-y-2"></div>
-            </section>
+        <!-- DELIMITADOR HORIZONTAL FINO CON MAYOR AIRE ANTES DE SEGUIMIENTO E HISTORIAL -->
+        <div class="pt-1 pb-2">
+            <div class="border-t border-slate-200/80"></div>
         </div>
 
-    </div>
+        <section class="space-y-4">
+            <div class="flex justify-between items-center pb-1">
+                <h2 class="text-base font-bold text-navy-900 flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-bordo-700"></i>
+                    Seguimiento
+                </h2>
+            </div>
+
+            <div id="activeClientsGrid" class="flex gap-4 items-start">
+                <!-- Se llena dinámicamente -->
+            </div>
+
+            <div id="emptyActiveState" class="bg-white rounded-xl border border-dashed border-slate-300/80 p-10 text-center space-y-3">
+                <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400">
+                    <i data-lucide="user-check" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-bold text-navy-900">No hay clientes activos en este momento</h3>
+                <p class="text-xs text-slate-500 max-w-sm mx-auto">Usá el botón <span class="font-semibold text-slate-700">"Carga"</span> arriba para subir tu PDF o registrar un cliente manual.</p>
+            </div>
+        </section>
+
+        <section class="pt-4 border-t border-slate-200/80">
+            <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm">
+                <button type="button" onclick="toggleHistoryPanel()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition rounded-xl">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="archive" class="w-4 h-4 text-emerald-700"></i>
+                        <h2 class="text-base font-bold text-navy-900">Historial</h2>
+                    </div>
+                    <div id="historyChevronWrap" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </div>
+                </button>
+
+                <div id="historyPanelBody" class="hidden border-t border-slate-100">
+                    <div class="overflow-x-auto sm:overflow-visible">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-navy-900 text-white text-[11px] uppercase tracking-wider">
+                                    <th class="p-3">Cliente</th>
+                                    <th class="p-3">Inicio / Cancelación</th>
+                                    <th class="p-3 w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+                                <!-- Se llena dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="emptyHistoryState" class="p-8 text-center text-slate-400 text-xs">
+                        No hay clientes guardados en el historial de finalizados.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <script>
-        const STORAGE_KEY = 'control_html_clean_v2';
-        const MONTHS_ES = [
-            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-        ];
+        lucide.createIcons();
 
-        const PRIOR_MONTHS = [];
+        let activeClients = [];
+        let historyClients = [];
+        let historyOpen = false;
 
-        let loans = [];
-        let historyRecords = [];
-        let expandedIds = new Set();
-        let activeTab = 'seguimiento';
-        let profitOpen = false;
-        let editingLoanId = null;
-        let currentMonthProfit = 0;
-        let currentMonthCuotas = 0;
-
-        function fmtMoney(amount) {
-            return '$' + Math.round(Number(amount) || 0).toLocaleString('es-AR');
+        // Formato compacto DD/MM/YY para fichas y fechas de inicio/cancelación
+        function formatShortDate(raw) {
+            const parts = String(raw || '').trim().split('/');
+            if (parts.length !== 3) return String(raw || '');
+            const dd = parts[0].padStart(2, '0');
+            const mm = parts[1].padStart(2, '0');
+            const yy = parts[2].slice(-2);
+            return `${dd}/${mm}/${yy}`;
         }
 
-        function escHtml(value) {
-            return String(value ?? '').replace(/[&<>"']/g, function (ch) {
-                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        function toggleHistoryPanel() {
+            historyOpen = !historyOpen;
+            const body = document.getElementById('historyPanelBody');
+            const chevronWrap = document.getElementById('historyChevronWrap');
+            body.classList.toggle('hidden', !historyOpen);
+            chevronWrap.innerHTML = `<i data-lucide="${historyOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        }
+
+        function showCustomAlert(title, message) {
+            document.getElementById('alertTitle').textContent = title;
+            document.getElementById('alertMessage').textContent = message;
+            document.getElementById('customAlertModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('customAlertModal').classList.add('hidden');
+        }
+
+        function showLoading(show) {
+            const modal = document.getElementById('loadingModal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // Los datos viven en Firestore (nube). El módulo de Firebase (abajo) los entrega con setCloudData().
+        function setCloudData(active, history) {
+            activeClients = active;
+            historyClients = history;
+            renderDashboard();
+        }
+
+        function saveDatabase() {
+            renderDashboard();
+            if (!window.cloudApi) {
+                showCustomAlert("Sin conexión con la nube", "No se pudo guardar el cambio. Revisá tu conexión y recargá la página.");
+                return;
+            }
+            window.cloudApi.sync(activeClients, historyClients).catch(err => {
+                console.error(err);
+                showCustomAlert("No se pudo guardar", "El cambio no llegó a la nube. Revisá tu conexión e intentá de nuevo.\n" + (err && err.code ? "(" + err.code + ")" : ""));
             });
         }
 
-        // Option 3 date format: compact numeric DD/MM/YY
-        function toCompactDate(ddmmyyyy) {
-            const parts = String(ddmmyyyy || '').split('/');
-            if (parts.length !== 3) return ddmmyyyy;
-            return parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0') + '/' + parts[2].slice(-2);
-        }
+        async function handleClientFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
-        function persistState() {
             try {
-                const payload = {
-                    loans: loans,
-                    historyRecords: historyRecords,
-                    currentMonthProfit: currentMonthProfit,
-                    currentMonthCuotas: currentMonthCuotas
-                };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-            } catch (err) {}
-        }
+                let extractedText = "";
 
-        function loadInitialOrSavedState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.loans) && Array.isArray(parsed.historyRecords)) {
-                        loans = parsed.loans;
-                        historyRecords = parsed.historyRecords;
-                        currentMonthProfit = Number(parsed.currentMonthProfit) || 0;
-                        currentMonthCuotas = Number(parsed.currentMonthCuotas) || 0;
-                        return;
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    if (!window.pdfjsLib) {
+                        throw new Error("No se pudo iniciar el lector de PDF. Revisá tu conexión a internet e intentá nuevamente.");
                     }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    const pageTexts = [];
+
+                    for (let i = 1; i <= pdfDoc.numPages; i++) {
+                        const page = await pdfDoc.getPage(i);
+                        const content = await page.getTextContent();
+                        pageTexts.push(content.items.map(item => item.str).join(' '));
+                    }
+                    extractedText = pageTexts.join('\n').trim();
+
+                    // Si el PDF es una imagen escaneada, intentar OCR en sus páginas (máximo 2 para no colgar el celular).
+                    if (extractedText.replace(/\s/g, '').length < 20 && window.Tesseract) {
+                        showLoading(true);
+                        const ocrPages = [];
+                        const maxPaginasOCR = Math.min(pdfDoc.numPages, 2);
+                        for (let i = 1; i <= maxPaginasOCR; i++) {
+                            const page = await pdfDoc.getPage(i);
+                            const viewport = page.getViewport({ scale: 2 });
+                            const canvas = document.createElement('canvas');
+                            const context = canvas.getContext('2d');
+                            canvas.width = viewport.width;
+                            canvas.height = viewport.height;
+                            await page.render({ canvasContext: context, viewport }).promise;
+                            const result = await Tesseract.recognize(canvas, 'spa');
+                            ocrPages.push(result.data.text || '');
+                            canvas.width = 0;
+                            canvas.height = 0;
+                        }
+                        extractedText = ocrPages.join('\n').trim();
+                    }
+                } else {
+                    extractedText = await file.text();
                 }
-            } catch (err) {}
 
-            loans = [];
-            historyRecords = [];
-            currentMonthProfit = 0;
-            currentMonthCuotas = 0;
-        }
+                if (!extractedText || extractedText.trim().length === 0) {
+                    throw new Error("No se encontró texto legible en el archivo. Si es un PDF escaneado, probá con una imagen más nítida.");
+                }
 
-        function exitSessionView() {
-            closeCargarMenu();
-            closeProfitPopover();
-            closeManualModal();
-            showNotice('Sesión', 'Panel listo y guardado en este dispositivo.');
-        }
+                const cleanText = extractedText.replace(/\s+/g, ' ').trim();
 
-        function showNotice(title, text) {
-            document.getElementById('noticeText').textContent = title + ': ' + text;
-            document.getElementById('noticeBar').classList.remove('hidden');
-        }
+                // 1) Lectura directa de los datos incrustados por index.html (100% confiable)
+                let embedded = null;
+                const mk = cleanText.replace(/\s+/g, '').match(/PAGAREDATA::([A-Za-z0-9+\/=]+)::END/);
+                if (mk) {
+                    try { embedded = JSON.parse(decodeURIComponent(escape(atob(mk[1])))); } catch (e) { embedded = null; }
+                }
 
-        function hideNotice() {
-            document.getElementById('noticeBar').classList.add('hidden');
-        }
+                const findMatch = (patterns, text = cleanText) => {
+                    for (const pattern of patterns) {
+                        const match = text.match(pattern);
+                        if (match && match[1]) return match[1].trim();
+                    }
+                    return '';
+                };
+                const parseMoney = (raw) => {
+                    if (!raw) return null;
+                    let value = raw.replace(/[^\d.,]/g, '');
+                    if (value.includes('.') && value.includes(',')) {
+                        value = value.replace(/\./g, '').replace(',', '.');
+                    } else if (value.includes(',')) {
+                        value = value.replace(',', '.');
+                    } else if (/^\d{1,3}(\.\d{3})+$/.test(value)) {
+                        value = value.replace(/\./g, '');
+                    }
+                    const n = Number(value);
+                    return Number.isFinite(n) && n > 0 ? n : null;
+                };
 
-        function toggleCargarMenu(e) {
-            e.stopPropagation();
-            closeProfitPopover();
-            document.getElementById('cargarMenu').classList.toggle('hidden');
-        }
+                // 2) Respaldo: lectura por texto (PDFs viejos o escaneados). Se prioriza el bloque "Datos del Solicitante"
+                //    para no confundir el DNI del prestamista con el del solicitante.
+                const solicBlock = (cleanText.match(/Datos del Solicitante(.{0,300})/i) || [])[1] || '';
+                let nombreRaw, dniRaw, telefonoRaw, montoRaw, cuotasRaw, interesRaw, fechaRaw, frecuenciaRaw;
 
-        function closeCargarMenu() {
-            document.getElementById('cargarMenu').classList.add('hidden');
-        }
+                if (embedded) {
+                    nombreRaw = embedded.nombre;
+                    dniRaw = String(embedded.dni || '');
+                    telefonoRaw = String(embedded.telefono || embedded.celular || '');
+                    montoRaw = String(embedded.montoInicial || '');
+                    cuotasRaw = String(embedded.numCuotas || '');
+                    interesRaw = String(embedded.interes ?? '');
+                    fechaRaw = embedded.fecha || '';
+                    frecuenciaRaw = embedded.frecuencia || 'mensual';
+                } else {
+                    nombreRaw = findMatch([
+                        /Nombre\s*:\s*(.+?)\s+(?:D\.?N\.?I\.?\s*:)/i
+                    ], solicBlock) || findMatch([
+                        /(?:Nombre(?:\s+Completo)?|Deudor|Cliente|Titular|Sr\.?|Sra\.?)\s*[:\-]?\s*([A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+(?:\s+[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+){0,5})(?=\s+(?:D\.?N\.?I\.?|Documento|Monto|Capital|Pr[ée]stamo|Plazo|Inter[eé]s|Cuotas|Fecha|Domicilio)|[,;.]|$)/i,
+                        /([A-ZÁÉÍÓÚÜÑ]+(?:\s+[A-ZÁÉÍÓÚÜÑ]+){1,5})\s+(?:D\.?N\.?I\.?|Documento)/i
+                    ]);
+                    dniRaw = findMatch([
+                        /D\.?\s*N\.?\s*I\.?\s*:\s*([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})/i
+                    ], solicBlock) || findMatch([
+                        /(?:D\.?\s*N\.?\s*I\.?|Documento|Nro\.?\s*de?\s*documento)[^\d]{0,15}([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})/i,
+                        /\b([0-9]{2}\.[0-9]{3}\.[0-9]{3})\b/
+                    ]);
+                    telefonoRaw = findMatch([
+                        /(?:Tel[ée]fono|Celular|Cel\.?|Tel\.?)\s*[:\-]?\s*([+0-9][0-9\s()\-]{6,18})/i
+                    ], solicBlock) || '';
+                    montoRaw = findMatch([
+                        /la\s+cantidad\s+de\s*\$\s*([0-9][0-9.,]*)/i,
+                        /(?:Monto\s+(?:inicial|solicitado|prestado)?|Capital|Pr[ée]stamo|Importe\s+(?:solicitado|total)?|Valor\s+del\s+pr[ée]stamo)[^\d$]{0,20}\$?\s*([0-9][0-9.,]*)/i,
+                        /\$\s*([0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?|[0-9]{4,}(?:,[0-9]{1,2})?)/
+                    ]);
+                    cuotasRaw = findMatch([
+                        /en\s+([0-9]{1,2})\s+cuotas/i,
+                        /(?:Cantidad\s+de\s+cuotas|N[úu]mero\s+de\s+cuotas|Cuotas|Plazo)[^\d]{0,20}([0-9]{1,2})/i,
+                        /\b([0-9]{1,2})\s*(?:cuotas|pagos|mensualidades)\b/i
+                    ]);
+                    interesRaw = findMatch([
+                        /inter[eé]s\s+del\s+([0-9]+(?:[.,][0-9]+)?)\s*%/i,
+                        /(?:Inter[eé]s(?:\s+mensual)?|Tasa(?:\s+de\s+inter[eé]s)?)[^\d]{0,15}([0-9]+(?:[.,][0-9]+)?)\s*%/i,
+                        /([0-9]+(?:[.,][0-9]+)?)\s*%\s*(?:mensual|de\s+inter[eé]s)/i
+                    ]);
+                    fechaRaw = findMatch([
+                        /(?:Fecha(?:\s+de\s+(?:inicio|firma|emisi[oó]n))?|Firmado\s+el)[^\d]{0,15}([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})/i,
+                        /\b([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})\b/
+                    ]);
+                    frecuenciaRaw = 'mensual';
+                }
 
-        function triggerPagareInput() {
-            document.getElementById('pagareFileInput').click();
-        }
+                const nombre = nombreRaw ? nombreRaw.replace(/\s+/g, ' ').toUpperCase() : '';
+                const dni = dniRaw ? dniRaw.replace(/\./g, '') : '';
+                const telefono = telefonoRaw ? telefonoRaw.trim() : '';
+                const montoInicial = parseMoney(montoRaw);
+                const numCuotasParsed = cuotasRaw ? parseInt(cuotasRaw, 10) : NaN;
+                const numCuotas = Number.isInteger(numCuotasParsed) && numCuotasParsed >= 1 && numCuotasParsed <= 60 ? numCuotasParsed : null;
+                const interesParsed = interesRaw ? Number(interesRaw.replace(',', '.')) : null;
+                const interesMensualPct = Number.isFinite(interesParsed) && interesParsed >= 0 ? interesParsed : null;
+                const fechaPagaré = fechaRaw ? fechaRaw.replace(/[.-]/g, '/') : '';
+                const frecuencia = frecuenciaRaw;
 
-        function handlePagareFile(event) {
-            try {
-                const file = event.target.files && event.target.files[0];
-                if (!file) return;
-                const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Cliente Pagaré';
-                const today = new Date();
-                const fechaStr =
-                    String(today.getDate()).padStart(2, '0') + '/' +
-                    String(today.getMonth() + 1).padStart(2, '0') + '/' +
-                    today.getFullYear();
+                const missing = [];
+                if (!nombre) missing.push("nombre del cliente");
+                if (!dni) missing.push("DNI");
+                if (montoInicial === null) missing.push("monto inicial/prestado");
+                if (!numCuotas) missing.push("cantidad de cuotas");
 
-                loans.unshift({
-                    id: 'loan_' + Date.now(),
-                    nombre: cleanName,
-                    fechaRaw: fechaStr,
-                    saldoPrestado: 220000,
-                    montoTotal: 264000,
-                    interes: 20,
-                    numCuotas: 3,
+                if (missing.length) {
+                    const preview = cleanText.slice(0, 900);
+                    throw new Error(
+                        "Pude leer el archivo, pero no identifiqué con seguridad: " + missing.join(", ") +
+                        ". No cargué la ficha para evitar registrar datos incorrectos.\n\n" +
+                        "Revisá que el PDF tenga texto legible y que los campos estén identificados (Nombre, DNI, Monto y Cuotas).\n\n" +
+                        "Texto detectado (primeros caracteres):\n" + preview
+                    );
+                }
+
+                // Si el pagaré no informa interés, se toma 0 % y se indica en la confirmación.
+                const interesFinal = interesMensualPct === null ? 0 : interesMensualPct;
+                const montoTotal = Math.round(montoInicial * (1 + (interesFinal / 100)));
+                const valorCuota = Math.round(montoTotal / numCuotas);
+
+                // Evitar duplicados obvios al volver a cargar el mismo pagaré.
+                const duplicate = activeClients.some(c => String(c.dni).replace(/\D/g, '') === dni.replace(/\D/g, '') &&
+                    Number(c.montoInicial) === montoInicial && c.fechaInicio === (fechaPagaré || c.fechaInicio));
+                if (duplicate) {
+                    throw new Error("Ya existe una ficha activa con el mismo DNI y monto. No se creó un duplicado.");
+                }
+
+                const newClient = {
+                    id: 'pag_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    nombre,
+                    dni,
+                    telefono,
+                    montoInicial,
+                    montoTotal,
+                    numCuotas,
+                    valorCuota,
                     cuotasPagadas: 0,
-                    alertaRoja: false
-                });
-                persistState();
-                renderDashboard();
-                showNotice('Pagaré cargado', 'Se registró la ficha de ' + cleanName + '.');
+                    fechaInicio: fechaPagaré || new Date().toLocaleDateString('es-AR'),
+                    interesMensual: interesFinal,
+                    frecuencia: frecuencia,
+                    dispositivo: embedded ? (embedded.dispositivo || '') : '',
+                    fechaHoraFirma: embedded ? (embedded.fechaHora || '') : ''
+                };
+
+                activeClients.unshift(newClient);
+                saveDatabase();
+                if (interesMensualPct === null) {
+                    showCustomAlert("Revisá el interés", `Se cargó a ${nombre}, pero no encontré la tasa de interés y se registró 0 %.`);
+                }
             } catch (err) {
-                showNotice('Aviso', 'No se pudo leer el archivo seleccionado.');
+                console.error("Error al procesar:", err);
+                showCustomAlert("No se pudo cargar la ficha automáticamente", err.message || "No se pudo interpretar correctamente el documento.");
             } finally {
-                event.target.value = '';
+                showLoading(false);
+                document.getElementById('clientFileInput').value = '';
             }
         }
 
-        function toggleProfitPopover(e) {
+        // ===== CLIENTES MANUALES (sin pagaré) =====
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        const expandedIds = new Set();
+
+        function toggleAddMenu(e) {
             e.stopPropagation();
-            closeCargarMenu();
-            profitOpen = !profitOpen;
-            renderProfitPopover();
+            closeProfitTooltip();
+            document.getElementById('addMenu').classList.toggle('hidden');
         }
-
-        function closeProfitPopover() {
-            if (!profitOpen) return;
-            profitOpen = false;
-            renderProfitPopover();
-        }
-
-        document.addEventListener('click', function (e) {
-            if (!e.target.closest('#cargarMenuWrap')) closeCargarMenu();
-            if (!e.target.closest('#profitWrap')) closeProfitPopover();
+        function closeAddMenu() { document.getElementById('addMenu').classList.add('hidden'); }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#addMenuWrap')) closeAddMenu();
+            if (!e.target.closest('#profitWrap')) closeProfitTooltip();
+            if (!e.target.closest('.hist-trigger')) {
+                document.querySelectorAll('.hist-trigger.active').forEach(el => el.classList.remove('active'));
+            }
         });
 
-        function updateThemeIcon() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const btn = document.getElementById('themeBtn');
-            if (btn) {
-                btn.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4"></i>`;
-                lucide.createIcons();
+        function toggleHistTooltip(el, e) {
+            if (e) e.stopPropagation();
+            const wasActive = el.classList.contains('active');
+            document.querySelectorAll('.hist-trigger.active').forEach(item => item.classList.remove('active'));
+            if (!wasActive) el.classList.add('active');
+        }
+
+        let editingId = null;
+
+        function setFormMode(editClient) {
+            const isPag = !!editClient && editClient.tipo !== 'manual';
+            document.getElementById('mTitle').textContent = editClient ? 'Editar cliente' : 'Cliente sin pagaré';
+            document.getElementById('mSaveBtn').textContent = editClient ? 'Guardar cambios' : 'Guardar cliente';
+            document.getElementById('mFrecWrap').classList.toggle('hidden', isPag);
+        }
+
+        function openManualForm() {
+            editingId = null;
+            setFormMode(null);
+            ['mNombre', 'mDni', 'mTelefono', 'mMonto', 'mInteres', 'mCuotas'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('mFrecuencia').value = 'mensual';
+            const t = new Date();
+            document.getElementById('mFecha').value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+            document.getElementById('mError').classList.add('hidden');
+            updateManualPreview();
+            document.getElementById('manualModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function openEditForm(id) {
+            const cl = activeClients.find(x => x.id === id);
+            if (!cl) return;
+            editingId = id;
+            setFormMode(cl);
+            document.getElementById('mNombre').value = cl.nombre || '';
+            document.getElementById('mDni').value = cl.dni || '';
+            document.getElementById('mTelefono').value = cl.telefono || '';
+            document.getElementById('mMonto').value = cl.montoInicial ? Number(cl.montoInicial).toLocaleString('es-AR') : '';
+            document.getElementById('mInteres').value = cl.interesMensual ?? '';
+            document.getElementById('mCuotas').value = cl.numCuotas || '';
+            document.getElementById('mFrecuencia').value = cl.frecuencia || 'mensual';
+            const [d, m, y] = String(cl.fechaInicio).split('/');
+            document.getElementById('mFecha').value = (d && m && y) ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '';
+            document.getElementById('mError').classList.add('hidden');
+            updateManualPreview();
+            document.getElementById('manualModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeManualForm() { document.getElementById('manualModal').classList.add('hidden'); }
+
+        // Pone los puntos de miles mientras se escribe (1500000 -> 1.500.000)
+        function formatMonto(el) {
+            const caret = el.selectionStart;
+            const digitsBeforeCaret = el.value.slice(0, caret).replace(/\D/g, '').length;
+            const digits = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+            el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
+            let pos = 0, seen = 0;
+            while (pos < el.value.length && seen < digitsBeforeCaret) {
+                if (/\d/.test(el.value[pos])) seen++;
+                pos++;
             }
+            try { el.setSelectionRange(pos, pos); } catch (e) {}
         }
+        const montoValue = () => Number(document.getElementById('mMonto').value.replace(/\D/g, '')) || 0;
 
-        function toggleTheme() {
-            const nextDark = !document.documentElement.classList.contains('dark');
-            document.documentElement.classList.toggle('dark', nextDark);
-            try {
-                localStorage.setItem('control_html_theme', nextDark ? 'dark' : 'light');
-            } catch (err) {}
-            updateThemeIcon();
-        }
-
-        function switchTab(tab) {
-            activeTab = tab;
-            const segBtn = document.getElementById('tabSeguimiento');
-            const histBtn = document.getElementById('tabHistorial');
-            const segBadge = document.getElementById('badgeSeguimiento');
-            const histBadge = document.getElementById('badgeHistorial');
-
-            const activeCls = 'bg-white dark:bg-slate-800 text-navy-900 dark:text-white shadow-sm';
-            const inactiveCls = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
-
-            segBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ' + (tab === 'seguimiento' ? activeCls : inactiveCls);
-            histBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ' + (tab === 'historial' ? activeCls : inactiveCls);
-
-            segBadge.className = 'px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ' + (tab === 'seguimiento' ? 'bg-bordo-700/15 text-bordo-700 dark:text-rose-300' : 'bg-slate-300/60 dark:bg-slate-700 text-slate-600');
-            histBadge.className = 'px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ' + (tab === 'historial' ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-300/60 dark:bg-slate-700 text-slate-600');
-
-            document.getElementById('viewSeguimiento').classList.toggle('hidden', tab !== 'seguimiento');
-            document.getElementById('viewHistorial').classList.toggle('hidden', tab !== 'historial');
-        }
-
-        function formatCurrencyInput(input) {
-            const digits = input.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-            input.value = digits ? Number(digits).toLocaleString('es-AR') : '';
-        }
-
-        function getNumericMonto() {
-            return Number(document.getElementById('fMonto').value.replace(/\D/g, '')) || 0;
-        }
-
-        function refreshLoanPreview() {
-            const monto = getNumericMonto();
-            const interes = Number(document.getElementById('fInteres').value) || 0;
-            const cuotas = parseInt(document.getElementById('fCuotas').value, 10);
-            const box = document.getElementById('fLoanSummary');
-
+        function updateManualPreview() {
+            const monto = montoValue();
+            const interes = Number(document.getElementById('mInteres').value) || 0;
+            const cuotas = parseInt(document.getElementById('mCuotas').value, 10);
+            const box = document.getElementById('mPreview');
             if (monto > 0 && cuotas >= 1) {
                 const total = Math.round(monto * (1 + interes / 100));
-                const cuotaMonto = Math.round(total / cuotas);
-                box.textContent = 'Total: ' + fmtMoney(total) + ' • Cuota: ' + fmtMoney(cuotaMonto);
+                const cuota = Math.round(total / cuotas);
+                box.textContent = `Total a devolver: $${total.toLocaleString('es-AR')} • Cuota: $${cuota.toLocaleString('es-AR')}`;
             } else {
-                box.textContent = 'Ingresá monto, interés y cuotas para calcular.';
+                box.textContent = 'Completá monto, interés y cuotas para ver el total.';
             }
         }
 
-        function openManualModal() {
-            editingLoanId = null;
-            document.getElementById('modalHeading').textContent = 'Nuevo préstamo';
-            document.getElementById('fNombre').value = '';
-            document.getElementById('fMonto').value = '';
-            document.getElementById('fInteres').value = '20';
-            document.getElementById('fCuotas').value = '3';
-            const now = new Date();
-            document.getElementById('fFecha').value =
-                now.getFullYear() + '-' +
-                String(now.getMonth() + 1).padStart(2, '0') + '-' +
-                String(now.getDate()).padStart(2, '0');
-            document.getElementById('fError').classList.add('hidden');
-            refreshLoanPreview();
-            document.getElementById('manualModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function openEditLoan(id, ev) {
-            if (ev) ev.stopPropagation();
-            const item = loans.find(function (l) { return l.id === id; });
-            if (!item) return;
-
-            editingLoanId = id;
-            document.getElementById('modalHeading').textContent = 'Editar ficha';
-            document.getElementById('fNombre').value = item.nombre || '';
-            document.getElementById('fMonto').value = item.saldoPrestado ? Number(item.saldoPrestado).toLocaleString('es-AR') : '';
-            document.getElementById('fInteres').value = item.interes ?? 0;
-            document.getElementById('fCuotas').value = item.numCuotas || 1;
-
-            const parts = String(item.fechaRaw || '').split('/');
-            if (parts.length === 3) {
-                document.getElementById('fFecha').value = parts[2] + '-' + parts[1].padStart(2, '0') + '-' + parts[0].padStart(2, '0');
-            }
-            document.getElementById('fError').classList.add('hidden');
-            refreshLoanPreview();
-            document.getElementById('manualModal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeManualModal() {
-            document.getElementById('manualModal').classList.add('hidden');
-        }
-
-        function saveLoanForm() {
-            const errEl = document.getElementById('fError');
-            const showFormError = function (msg) {
-                errEl.textContent = msg;
-                errEl.classList.remove('hidden');
-            };
-
-            const nombre = document.getElementById('fNombre').value.trim();
-            const monto = getNumericMonto();
-            const interesRaw = document.getElementById('fInteres').value;
+        function saveManualClient() {
+            const err = document.getElementById('mError');
+            const fail = (m) => { err.textContent = m; err.classList.remove('hidden'); };
+            const nombre = document.getElementById('mNombre').value.trim();
+            const dni = document.getElementById('mDni').value.trim();
+            const telefono = document.getElementById('mTelefono').value.trim();
+            const monto = montoValue();
+            const interesRaw = document.getElementById('mInteres').value;
             const interes = interesRaw === '' ? 0 : Number(interesRaw);
-            const cuotas = parseInt(document.getElementById('fCuotas').value, 10);
-            const fechaIso = document.getElementById('fFecha').value;
+            const cuotas = parseInt(document.getElementById('mCuotas').value, 10);
+            const frecuencia = document.getElementById('mFrecuencia').value;
+            const fechaIso = document.getElementById('mFecha').value;
 
-            if (!nombre) return showFormError('Completá el nombre del cliente.');
-            if (!(monto > 0)) return showFormError('Ingresá un monto mayor a 0.');
-            if (!Number.isFinite(interes) || interes < 0) return showFormError('El interés no puede ser negativo.');
-            if (!Number.isInteger(cuotas) || cuotas < 1 || cuotas > 60) return showFormError('Las cuotas deben estar entre 1 y 60.');
-            if (!fechaIso) return showFormError('Seleccioná una fecha.');
+            if (!nombre) return fail('Escribí el nombre o apodo.');
+            if (!(monto > 0)) return fail('Ingresá un monto mayor a 0.');
+            if (!Number.isFinite(interes) || interes < 0) return fail('El interés no puede ser negativo.');
+            if (!Number.isInteger(cuotas) || cuotas < 1 || cuotas > 60) return fail('Las cuotas deben ser entre 1 y 60.');
+            if (!fechaIso) return fail('Elegí la fecha.');
 
             const [y, m, d] = fechaIso.split('-');
-            const fechaFormateada = d + '/' + m + '/' + y;
-            const totalCalculado = Math.round(monto * (1 + interes / 100));
+            const montoInicial = Math.round(monto);
+            const montoTotal = Math.round(montoInicial * (1 + interes / 100));
 
-            if (editingLoanId) {
-                const existing = loans.find(function (l) { return l.id === editingLoanId; });
-                if (existing) {
-                    existing.nombre = nombre;
-                    existing.saldoPrestado = monto;
-                    existing.interes = interes;
-                    existing.montoTotal = totalCalculado;
-                    existing.numCuotas = cuotas;
-                    existing.cuotasPagadas = Math.min(existing.cuotasPagadas || 0, cuotas);
-                    existing.fechaRaw = fechaFormateada;
+            if (editingId) {
+                const cl = activeClients.find(x => x.id === editingId);
+                if (cl) {
+                    cl.nombre = nombre;
+                    cl.dni = dni;
+                    cl.telefono = telefono;
+                    if (cl.tipo === 'manual') cl.frecuencia = frecuencia;
+                    cl.montoInicial = montoInicial;
+                    cl.montoTotal = montoTotal;
+                    cl.numCuotas = cuotas;
+                    cl.valorCuota = Math.round(montoTotal / cuotas);
+                    cl.cuotasPagadas = Math.min(cl.cuotasPagadas || 0, cuotas);
+                    if (cl.pagos && cl.pagos.length > 0) {
+                        cl.pagos = cl.pagos.filter(p => p.n < cl.cuotasPagadas).map(p => ({ ...p, g: gananciaPorCuota(cl) }));
+                    }
+                    cl.interesMensual = interes;
+                    cl.fechaInicio = `${d}/${m}/${y}`;
                 }
-            } else {
-                loans.unshift({
-                    id: 'loan_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                    nombre: nombre,
-                    fechaRaw: fechaFormateada,
-                    saldoPrestado: monto,
-                    montoTotal: totalCalculado,
-                    interes: interes,
-                    numCuotas: cuotas,
-                    cuotasPagadas: 0,
-                    alertaRoja: false
-                });
+                editingId = null;
+                closeManualForm();
+                saveDatabase();
+                return;
             }
-
-            closeManualModal();
-            persistState();
-            renderDashboard();
-        }
-
-        function toggleExpandCard(id) {
-            if (expandedIds.has(id)) expandedIds.delete(id);
-            else expandedIds.add(id);
-            renderDashboard();
-        }
-
-        function getCuotaValor(loan) {
-            return Math.round(loan.montoTotal / loan.numCuotas);
-        }
-
-        function getSaldoRestante(loan) {
-            return Math.max(0, loan.montoTotal - (loan.cuotasPagadas * getCuotaValor(loan)));
-        }
-
-        // Marks/unmarks installments in place without auto-moving or auto-archiving to Historial
-        function toggleCuota(loanId, idx, ev) {
-            ev.stopPropagation();
-            const loan = loans.find(function (l) { return l.id === loanId; });
-            if (!loan) return;
-
-            const prevPaid = loan.cuotasPagadas;
-            const nextPaid = idx < prevPaid ? idx : idx + 1;
-            const diff = nextPaid - prevPaid;
-            const gainPerCuota = Math.round((loan.montoTotal - loan.saldoPrestado) / loan.numCuotas);
-
-            loan.cuotasPagadas = nextPaid;
-            currentMonthProfit += diff * gainPerCuota;
-            currentMonthCuotas = Math.max(0, currentMonthCuotas + diff);
-
-            persistState();
-            renderDashboard();
-        }
-
-        // Moves loan to Historial ONLY when "Finalizar" is explicitly clicked
-        function finalizeLoanToHistory(loanId, ev) {
-            ev.stopPropagation();
-            const idx = loans.findIndex(function (l) { return l.id === loanId; });
-            if (idx === -1) return;
-
-            const loan = loans[idx];
-            if (loan.cuotasPagadas < loan.numCuotas) return;
-
-            const now = new Date();
-            const fechaFin =
-                String(now.getDate()).padStart(2, '0') + '/' +
-                String(now.getMonth() + 1).padStart(2, '0') + '/' +
-                now.getFullYear();
-
-            loans.splice(idx, 1);
-            expandedIds.delete(loanId);
-            historyRecords.unshift({
-                id: loan.id,
-                nombre: loan.nombre,
-                fechaRaw: loan.fechaRaw,
-                fechaCancelRaw: fechaFin,
-                saldoPrestado: loan.saldoPrestado,
-                montoTotal: loan.montoTotal,
-                numCuotas: loan.numCuotas
-            });
-
-            persistState();
-            renderDashboard();
-        }
-
-        function restoreHistoryLoan(historyId, ev) {
-            if (ev) ev.stopPropagation();
-            const idx = historyRecords.findIndex(function (h) { return h.id === historyId; });
-            if (idx === -1) return;
-
-            const rec = historyRecords[idx];
-            historyRecords.splice(idx, 1);
-            loans.unshift({
-                id: rec.id,
-                nombre: rec.nombre,
-                fechaRaw: rec.fechaRaw,
-                saldoPrestado: rec.saldoPrestado,
-                montoTotal: rec.montoTotal,
-                interes: 20,
-                numCuotas: rec.numCuotas || 3,
+            activeClients.unshift({
+                id: 'man_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                tipo: 'manual',
+                nombre,
+                dni,
+                telefono,
+                montoInicial,
+                montoTotal,
+                numCuotas: cuotas,
+                valorCuota: Math.round(montoTotal / cuotas),
                 cuotasPagadas: 0,
-                alertaRoja: false
+                pagos: [],
+                fechaInicio: `${d}/${m}/${y}`,
+                interesMensual: interes,
+                frecuencia
             });
-
-            persistState();
-            renderDashboard();
-            showNotice('Restaurado', rec.nombre + ' volvió a Seguimiento.');
+            closeManualForm();
+            saveDatabase();
         }
 
-        function deleteHistoryRecord(historyId, ev) {
-            if (ev) ev.stopPropagation();
-            historyRecords = historyRecords.filter(function (h) { return h.id !== historyId; });
-            persistState();
+        function toggleExpand(id) {
+            if (expandedIds.has(id)) expandedIds.delete(id); else expandedIds.add(id);
             renderDashboard();
         }
 
-        function deleteLoanCard(loanId, ev) {
-            ev.stopPropagation();
-            loans = loans.filter(function (l) { return l.id !== loanId; });
-            expandedIds.delete(loanId);
-            persistState();
-            renderDashboard();
+        // Fecha de vencimiento de cada cuota (semanal +7 días, quincenal +15 días, mensual +1 mes).
+        function dueDateObj(client, i) {
+            const [d, m, y] = String(client.fechaInicio).split('/').map(Number);
+            if (!d || !m || !y) return null;
+            const n = i + 1;
+            if (client.frecuencia === 'semanal') return new Date(y, m - 1, d + 7 * n);
+            if (client.frecuencia === 'quincenal') return new Date(y, m - 1, d + 15 * n);
+            const dt = new Date(y, m - 1 + n, 1);
+            const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+            dt.setDate(Math.min(d, last));
+            return dt;
+        }
+        function dueDateStr(client, i) {
+            const dt = dueDateObj(client, i);
+            return dt ? `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}` : '';
         }
 
-        // Expanded card displays ONLY "Saldo Prestado" and "Saldo Restante" plus interactive installments
-        function renderExpandedDetails(loan) {
-            const cuotaVal = getCuotaValor(loan);
-            const restante = getSaldoRestante(loan);
+        // Días que faltan para la próxima cuota sin pagar (negativo = vencida). null si ya está todo pagado.
+        function daysToNextDue(client) {
+            if ((client.cuotasPagadas || 0) >= client.numCuotas) return null;
+            const dt = dueDateObj(client, client.cuotasPagadas || 0);
+            if (!dt) return null;
+            const t = new Date();
+            const today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+            return Math.round((dt - today) / 86400000);
+        }
+        function dueGroup(days) {
+            if (days === null) return 2;
+            if (days < 0) return 0;
+            return days <= 3 ? 1 : 2;
+        }
+        function dueTitle(days) {
+            if (days < 0) return `Cuota vencida hace ${-days} día${days === -1 ? '' : 's'}`;
+            if (days === 0) return 'La cuota vence hoy';
+            return `La cuota vence en ${days} día${days === 1 ? '' : 's'}`;
+        }
 
-            let cuotasButtons = '';
-            for (let i = 0; i < loan.numCuotas; i++) {
-                const paid = i < loan.cuotasPagadas;
-                cuotasButtons += `
-                    <button
-                        type="button"
-                        onclick="toggleCuota('${loan.id}', ${i}, event)"
-                        class="py-2 px-1.5 rounded-xl border text-center transition flex flex-col items-center justify-center gap-0.5 ${
-                            paid
-                                ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300/80 dark:border-emerald-700/70 text-emerald-800 dark:text-emerald-300'
-                                : 'soft-inset bg-slate-50 border-slate-200/80 hover:bg-slate-100 text-slate-700 dark:text-slate-200'
-                        }"
-                    >
-                        <span class="text-[9px] font-bold uppercase">Cuota ${i + 1}</span>
-                        <span class="text-[11px] font-bold tabular-nums ${paid ? 'line-through opacity-75' : ''}">${fmtMoney(cuotaVal)}</span>
-                        <span class="text-[9px] font-semibold">${paid ? '✓ Pagada' : 'Pendiente'}</span>
-                    </button>
-                `;
+        // ===== TEMA CLARO / OSCURO =====
+        function updateThemeIcon() {
+            const dark = document.documentElement.classList.contains('dark');
+            const btn = document.getElementById('themeBtn');
+            if (!btn) return;
+            btn.innerHTML = `<i data-lucide="${dark ? 'sun' : 'moon'}" class="w-3.5 h-3.5"></i>`;
+            btn.title = dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+            lucide.createIcons();
+        }
+        function toggleTheme() {
+            const dark = !document.documentElement.classList.contains('dark');
+            document.documentElement.classList.toggle('dark', dark);
+            try { localStorage.setItem('tema', dark ? 'dark' : 'light'); } catch (e) {}
+            updateThemeIcon();
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+            let saved = null;
+            try { saved = localStorage.getItem('tema'); } catch (err) {}
+            if (!saved) {
+                document.documentElement.classList.toggle('dark', e.matches);
+                updateThemeIcon();
             }
+        });
+        window.addEventListener('load', updateThemeIcon);
 
-            return `
-                <div class="pt-2.5 mt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5" onclick="event.stopPropagation()">
-                    <div class="grid grid-cols-2 gap-2 soft-inset bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center">
-                        <div>
-                            <span class="block text-[10px] soft-muted text-slate-400">Saldo Prestado</span>
-                            <strong class="text-xs font-bold soft-heading tabular-nums">${fmtMoney(loan.saldoPrestado)}</strong>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] soft-muted text-slate-400">Saldo Restante</span>
-                            <strong class="text-xs font-bold text-bordo-700 dark:text-rose-400 tabular-nums">${fmtMoney(restante)}</strong>
-                        </div>
-                    </div>
+        // ===== GANANCIA MENSUAL CON TOOLTIP =====
+        const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        const fmtMoney = n => '$' + Number(Math.round(n)).toLocaleString('es-AR');
+        const ymKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        let profitOpen = false;
 
-                    <div class="grid grid-cols-2 gap-1.5">
-                        ${cuotasButtons}
-                    </div>
-                </div>
-            `;
+        function gananciaPorCuota(cl) {
+            return Math.round(((cl.montoTotal || 0) - (cl.montoInicial || 0)) / (cl.numCuotas || 1));
         }
 
-        // Front of card: client name, 5px solo-red indicator, DD/MM/YY date on left;
-        // slightly scaled Finalizar button (when all installments are paid) + floating edit & trash icons at matched low opacity on right.
-        function renderLoanCard(loan) {
-            const isExpanded = expandedIds.has(loan.id);
-            const allPaid = loan.cuotasPagadas >= loan.numCuotas;
-            const showRedDot = !allPaid && loan.alertaRoja;
-
-            const cardCls = allPaid
-                ? 'soft-surface bg-white border border-emerald-400/80 dark:border-emerald-600/70 ring-1 ring-emerald-500/20 rounded-2xl p-3.5 shadow-sm'
-                : 'soft-surface bg-white border border-slate-200/90 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-3.5 shadow-sm';
-
-            return `
-                <div
-                    onclick="toggleExpandCard('${loan.id}')"
-                    class="${cardCls} cursor-pointer transition select-none"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-bold text-sm soft-heading truncate">${escHtml(loan.nombre)}</span>
-                                ${showRedDot ? '<span class="dot-5px" title="Cuota por vencer o vencida"></span>' : ''}
-                            </div>
-                            <span class="text-xs soft-muted text-slate-500 tabular-nums block mt-0.5 truncate">
-                                ${escHtml(toCompactDate(loan.fechaRaw))}
-                            </span>
-                        </div>
-
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            ${allPaid ? `
-                                <button
-                                    type="button"
-                                    onclick="finalizeLoanToHistory('${loan.id}', event)"
-                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold h-6 px-2 rounded-md transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
-                                >
-                                    <i data-lucide="check" class="w-2.5 h-2.5 stroke-[2.25] shrink-0"></i>
-                                    <span class="leading-none">Finalizar</span>
-                                </button>
-                            ` : ''}
-                            <button
-                                type="button"
-                                onclick="openEditLoan('${loan.id}', event)"
-                                title="Editar"
-                                aria-label="Editar"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5 shrink-0"
-                            >
-                                <i data-lucide="pencil" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                            <button
-                                type="button"
-                                onclick="deleteLoanCard('${loan.id}', event)"
-                                title="Eliminar"
-                                aria-label="Eliminar"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5 shrink-0"
-                            >
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    ${isExpanded ? renderExpandedDetails(loan) : ''}
-                </div>
-            `;
-        }
-
-        function renderSeguimientoSection() {
-            const container = document.getElementById('seguimientoCards');
-            if (loans.length === 0) {
-                container.innerHTML = `
-                    <div class="soft-surface bg-white border border-dashed border-slate-300/80 dark:border-slate-700 rounded-2xl p-6 text-center space-y-2">
-                        <p class="text-xs font-bold soft-heading">No hay préstamos en Seguimiento</p>
-                        <p class="text-[11px] soft-muted text-slate-500">Tocá <strong>+ Cargar</strong> arriba para registrar un cliente de forma Manual o por Pagaré.</p>
-                    </div>
-                `;
-                return;
+        function setCuotasPagadas(cl, nuevo) {
+            const viejo = cl.cuotasPagadas || 0;
+            cl.pagos = (cl.pagos || []).filter(p => p.n < nuevo);
+            for (let n = viejo; n < nuevo; n++) {
+                if (!cl.pagos.some(p => p.n === n)) cl.pagos.push({ n, ym: ymKey(), g: gananciaPorCuota(cl) });
             }
-            container.innerHTML = loans.map(renderLoanCard).join('');
+            cl.cuotasPagadas = nuevo;
         }
 
-        function renderHistorialSection() {
-            const container = document.getElementById('historialCards');
-            if (historyRecords.length === 0) {
-                container.innerHTML = `
-                    <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl p-6 text-center text-xs soft-muted text-slate-500">
-                        Completá todas las cuotas de una ficha y tocá <strong>Finalizar</strong> para enviarla al Historial.
-                    </div>
-                `;
+        function computeMonthly() {
+            const map = {};
+            [...activeClients, ...historyClients].forEach(cl => (cl.pagos || []).forEach(p => {
+                const m = map[p.ym] || (map[p.ym] = { g: 0, n: 0 });
+                m.g += p.g || 0;
+                m.n += 1;
+            }));
+            return map;
+        }
+
+        function toggleProfitTooltip(e) {
+            if (e) e.stopPropagation();
+            closeAddMenu();
+            profitOpen = !profitOpen;
+            renderProfit();
+        }
+
+        function closeProfitTooltip() {
+            if (!profitOpen) return;
+            profitOpen = false;
+            renderProfit();
+        }
+
+        function renderProfit() {
+            const map = computeMonthly();
+            const cur = ymKey();
+            const now = map[cur] || { g: 0, n: 0 };
+            document.getElementById('statProfitLabel').textContent = 'Ganancia de ' + MESES[new Date().getMonth()].toLowerCase();
+            document.getElementById('statProfit').textContent = fmtMoney(now.g);
+            document.getElementById('statProfitCount').textContent = `${now.n} cuota${now.n === 1 ? '' : 's'} cobrada${now.n === 1 ? '' : 's'}`;
+
+            const arrowWrap = document.getElementById('profitArrowWrap');
+            if (arrowWrap) arrowWrap.style.transform = profitOpen ? 'rotate(90deg)' : 'rotate(0deg)';
+
+            const tooltip = document.getElementById('profitTooltip');
+            if (tooltip) tooltip.classList.toggle('open', profitOpen);
+
+            const prev = Object.keys(map).filter(k => k !== cur).sort().reverse();
+            document.getElementById('profitList').innerHTML = prev.length === 0
+                ? '<p class="text-xs text-slate-400 py-3 text-center">Todavía no hay meses anteriores.</p>'
+                : prev.map((k) => {
+                    const [y, m] = k.split('-').map(Number);
+                    const r = map[k];
+                    return `<div class="flex items-center justify-between py-2.5 gap-2">
+                        <div>
+                            <p class="text-xs font-semibold text-navy-900">${MESES[m - 1]} ${y}</p>
+                            <p class="text-[10px] text-slate-400">${r.n} cuota${r.n === 1 ? '' : 's'} cobrada${r.n === 1 ? '' : 's'}</p>
+                        </div>
+                        <p class="text-xs font-bold text-emerald-700 tabular-nums">${fmtMoney(r.g)}</p>
+                    </div>`;
+                }).join('');
+        }
+
+        function toggleCuota(clientId, index) {
+            const client = activeClients.find(c => c.id === clientId);
+            if (!client) return;
+
+            if (client.cuotasPagadas === client.numCuotas && index >= client.numCuotas) {
                 return;
             }
 
-            container.innerHTML = historyRecords.map(function (rec) {
-                return `
-                    <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <p class="font-bold text-xs soft-heading truncate">${escHtml(rec.nombre)}</p>
-                            <p class="text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
-                                ${escHtml(toCompactDate(rec.fechaRaw))} • Fin: ${escHtml(toCompactDate(rec.fechaCancelRaw))}
-                            </p>
-                        </div>
+            if (index < client.cuotasPagadas) {
+                setCuotasPagadas(client, index);
+            } else {
+                setCuotasPagadas(client, index + 1);
+            }
 
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                                ${fmtMoney(rec.montoTotal)}
-                            </span>
-                            <button
-                                type="button"
-                                onclick="restoreHistoryLoan('${rec.id}', event)"
-                                title="Mover a Seguimiento"
-                                aria-label="Mover a Seguimiento"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5"
-                            >
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                            <button
-                                type="button"
-                                onclick="deleteHistoryRecord('${rec.id}', event)"
-                                title="Eliminar del historial"
-                                aria-label="Eliminar del historial"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5"
-                            >
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            saveDatabase();
         }
 
-        function renderProfitPopover() {
-            const panel = document.getElementById('profitPopover');
-            const arrow = document.getElementById('profitArrow');
-            const trigger = document.querySelector('#profitWrap button');
-            if (panel) panel.classList.toggle('open', profitOpen);
-            if (arrow) arrow.style.transform = profitOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-            if (trigger) trigger.setAttribute('aria-expanded', profitOpen ? 'true' : 'false');
+        // Mueve a Historial únicamente al tocar el botón Finalizar
+        function moveToHistory(clientId) {
+            const clientIndex = activeClients.findIndex(c => c.id === clientId);
+            if (clientIndex === -1) return;
 
-            const rows = [
-                {
-                    mes: MONTHS_ES[new Date().getMonth()] + ' ' + new Date().getFullYear() + ' (Actual)',
-                    ganancia: currentMonthProfit,
-                    cuotas: currentMonthCuotas
-                },
-                ...PRIOR_MONTHS
-            ];
+            const client = activeClients[clientIndex];
+            const now = new Date();
+            const fechaFinStr = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()}`;
 
-            document.getElementById('profitMonthsRows').innerHTML = rows.map(function (r) {
-                return `
-                    <div class="py-2 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="text-xs font-semibold soft-heading truncate">${escHtml(r.mes)}</p>
-                            <p class="text-[10px] soft-muted text-slate-400">${r.cuotas} cuota${r.cuotas === 1 ? '' : 's'} cobrada${r.cuotas === 1 ? '' : 's'}</p>
-                        </div>
-                        <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
-                            ${fmtMoney(r.ganancia)}
-                        </span>
-                    </div>
-                `;
-            }).join('');
+            const historyRecord = {
+                id: client.id,
+                nombre: client.nombre,
+                dni: client.dni || '',
+                telefono: client.telefono || '',
+                montoInicial: client.montoInicial || 0,
+                montoTotal: client.montoTotal,
+                numCuotas: client.numCuotas,
+                fechaInicio: client.fechaInicio,
+                fechaFin: fechaFinStr,
+                cancelOrder: Date.now(),
+                pagos: client.pagos || []
+            };
+
+            historyClients.unshift(historyRecord);
+            activeClients.splice(clientIndex, 1);
+            saveDatabase();
         }
 
-        function renderTopSummary() {
-            const pendingSum = loans.reduce(function (sum, item) {
-                return sum + getSaldoRestante(item);
-            }, 0);
-            const remainingCuotas = loans.reduce(function (sum, item) {
-                return sum + Math.max(0, item.numCuotas - item.cuotasPagadas);
-            }, 0);
+        function deleteActiveClient(clientId) {
+            activeClients = activeClients.filter(c => c.id !== clientId);
+            saveDatabase();
+        }
 
-            document.getElementById('statPending').textContent = fmtMoney(pendingSum);
-            document.getElementById('statPendingSub').textContent = remainingCuotas + ' cuota' + (remainingCuotas === 1 ? '' : 's') + ' pendiente' + (remainingCuotas === 1 ? '' : 's');
-            document.getElementById('statProfitMonth').textContent = 'Ganancia de ' + MONTHS_ES[new Date().getMonth()].toLowerCase();
-            document.getElementById('statProfitAmount').textContent = fmtMoney(currentMonthProfit);
-            document.getElementById('statProfitCuotas').textContent = currentMonthCuotas + ' cuota' + (currentMonthCuotas === 1 ? '' : 's') + ' cobrada' + (currentMonthCuotas === 1 ? '' : 's');
-
-            document.getElementById('pillActivos').textContent = String(loans.length);
-            document.getElementById('pillFinalizados').textContent = String(historyRecords.length);
-
-            document.getElementById('badgeSeguimiento').textContent = String(loans.length);
-            document.getElementById('badgeHistorial').textContent = String(historyRecords.length);
+        function deleteHistoryClient(historyId) {
+            historyClients = historyClients.filter(h => h.id !== historyId);
+            saveDatabase();
         }
 
         function renderDashboard() {
-            renderTopSummary();
-            renderProfitPopover();
-            renderSeguimientoSection();
-            renderHistorialSection();
-            switchTab(activeTab);
-            updateThemeIcon();
+            const activeGrid = document.getElementById('activeClientsGrid');
+            const emptyActive = document.getElementById('emptyActiveState');
+            const historyBody = document.getElementById('historyTableBody');
+            const emptyHistory = document.getElementById('emptyHistoryState');
+
+            activeGrid.innerHTML = '';
+            historyBody.innerHTML = '';
+
+            let totalPendingMoney = 0;
+
+            if (activeClients.length === 0) {
+                emptyActive.classList.remove('hidden');
+            } else {
+                emptyActive.classList.add('hidden');
+                const tsOf = c => Number((String(c.id).match(/_(\d{10,})/) || [])[1]) || 0;
+                const colCount = window.matchMedia('(min-width: 768px)').matches ? 2 : 1;
+                const colEls = [];
+                for (let k = 0; k < colCount; k++) {
+                    const col = document.createElement('div');
+                    col.className = 'flex flex-col gap-4 flex-1 min-w-0';
+                    activeGrid.appendChild(col);
+                    colEls.push(col);
+                }
+                [...activeClients].sort((a, b) => {
+                    const da = daysToNextDue(a), db = daysToNextDue(b);
+                    const ga = dueGroup(da), gb = dueGroup(db);
+                    if (ga !== gb) return ga - gb;
+                    if (ga < 2) return da - db;
+                    return tsOf(b) - tsOf(a);
+                }).forEach((client, idx) => {
+                    const pagadoMonto = client.cuotasPagadas * client.valorCuota;
+                    const saldoPendiente = Math.max(0, client.montoTotal - pagadoMonto);
+                    totalPendingMoney += saldoPendiente;
+
+                    const isManual = client.tipo === 'manual';
+                    const expanded = expandedIds.has(client.id);
+                    const daysLeft = daysToNextDue(client);
+                    const showDot = daysLeft !== null && daysLeft <= 3;
+                    const isAllPaid = client.cuotasPagadas >= client.numCuotas;
+
+                    let boxesHtml = '';
+                    for (let i = 0; i < client.numCuotas; i++) {
+                        const isPaid = i < client.cuotasPagadas;
+                        boxesHtml += `
+                            <button onclick="toggleCuota('${client.id}', ${i})" class="flex-1 py-2 px-1 rounded border text-center transition flex flex-col items-center justify-center gap-0.5 ${isPaid ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                                <span class="text-[9px] uppercase font-bold">Cuota ${i+1}</span>
+                                <span class="text-[11px] font-bold ${isPaid ? 'line-through text-emerald-600' : ''}">$${client.valorCuota.toLocaleString('es-AR')}</span>
+                                ${isManual ? `<span class="text-[9px] opacity-70">Vence ${dueDateStr(client, i)}</span>` : ''}
+                                <span class="text-[9px] font-semibold">${isPaid ? '✓ PAGADA' : 'PENDIENTE'}</span>
+                            </button>
+                        `;
+                    }
+
+                    const card = document.createElement('div');
+                    const cardToneClass = isAllPaid
+                        ? "bg-emerald-50/40 border-emerald-400 ring-1 ring-emerald-500/20"
+                        : "bg-white border-slate-200/90 " + (expanded ? "" : "hover:border-slate-300");
+                    card.className = cardToneClass + " border rounded-xl p-4 shadow-sm space-y-3 relative transition " + (expanded ? "" : "cursor-pointer");
+
+                    // Frente limpio: Nombre + foquito rojo 5px y fecha DD/MM/YY a la izquierda;
+                    // a la derecha, botón Finalizar ajustado cuando está saldado + lápiz y papelera flotantes con igual opacidad suave (sin contador de cuotas ni recuadros)
+                    card.innerHTML = `
+                        <div data-hdr="1" class="flex items-center justify-between gap-2 ${expanded ? 'border-b border-slate-100 pb-2.5 cursor-pointer' : ''}">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <h3 class="font-bold text-navy-900 text-sm truncate">${esc(client.nombre)}</h3>
+                                    ${showDot ? `<span class="pulse-dot" title="${dueTitle(daysLeft)}"></span>` : ''}
+                                </div>
+                                <span class="text-xs text-slate-500 tabular-nums block mt-0.5 truncate">${formatShortDate(client.fechaInicio)}</span>
+                                ${(expanded && (client.dni || client.telefono)) ? `<p class="text-xs text-slate-500 mt-1">${client.dni ? 'DNI: ' + esc(client.dni) : ''}${client.dni && client.telefono ? ' • ' : ''}${client.telefono ? 'Cel: ' + esc(client.telefono) : ''}</p>` : ''}
+                                ${(expanded && client.fechaHoraFirma) ? `<p class="text-[10px] text-slate-400 mt-0.5">Creado y firmado: ${client.fechaHoraFirma}${client.dispositivo ? ' • ' + client.dispositivo : ''}</p>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${isAllPaid ? `
+                                    <button type="button" onclick="moveToHistory('${client.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold h-6 px-2 rounded-md transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0" title="Finalizar y pasar a Historial">
+                                        <i data-lucide="check" class="w-2.5 h-2.5 stroke-[2.25] shrink-0"></i>
+                                        <span class="leading-none">Finalizar</span>
+                                    </button>
+                                ` : ''}
+                                <button type="button" onclick="openEditForm('${client.id}')" class="floating-action-icon text-slate-600 hover:text-navy-900 p-0.5 transition inline-flex items-center justify-center shrink-0" title="Editar datos">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                                </button>
+                                <button type="button" onclick="deleteActiveClient('${client.id}')" class="floating-action-icon text-slate-600 hover:text-bordo-700 p-0.5 transition inline-flex items-center justify-center shrink-0" title="Eliminar ficha">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="${!expanded ? 'hidden' : ''} space-y-3">
+                            <div class="grid grid-cols-2 gap-2 text-center bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs">
+                                <div>
+                                    <span class="block text-[10px] text-slate-400">Saldo Prestado</span>
+                                    <strong class="text-slate-700 tabular-nums">$${client.montoInicial.toLocaleString('es-AR')}</strong>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-slate-400">Saldo Restante</span>
+                                    <strong class="text-bordo-700 tabular-nums">$${saldoPendiente.toLocaleString('es-AR')}</strong>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                    ${boxesHtml}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    card.addEventListener('click', (ev) => {
+                        if (ev.target.closest('button')) return;
+                        if (!expandedIds.has(client.id) || ev.target.closest('[data-hdr]')) toggleExpand(client.id);
+                    });
+                    colEls[idx % colCount].appendChild(card);
+                });
+            }
+
+            if (historyClients.length === 0) {
+                emptyHistory.style.display = 'block';
+            } else {
+                emptyHistory.style.display = 'none';
+                historyClients.forEach((h, hIdx) => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-50 transition";
+
+                    const hasDni = h.dni && String(h.dni).trim() !== '';
+                    const hasTel = h.telefono && String(h.telefono).trim() !== '';
+                    const hasInicial = Number(h.montoInicial) > 0;
+                    const solicitadoTxt = hasInicial ? `$${Number(h.montoInicial).toLocaleString('es-AR')}` : '—';
+                    const canceladoTxt = `$${Number(h.montoTotal || 0).toLocaleString('es-AR')}`;
+                    const ganancia = hasInicial ? Math.max(0, Number(h.montoTotal || 0) - Number(h.montoInicial || 0)) : 0;
+
+                    const openDown = hIdx < 2;
+                    const posClass = openDown ? 'top-full mt-1.5 top-mode' : 'bottom-full mb-1.5';
+                    const arrowClass = openDown
+                        ? 'bottom-full left-4 border-4 border-transparent border-b-slate-900'
+                        : 'top-full left-4 border-4 border-transparent border-t-slate-900';
+
+                    const extraPersonalHtml = (hasDni || hasTel) ? `
+                        <div class="mt-1.5 pt-1.5 border-t border-slate-700/80 space-y-0.5 text-[10px] text-slate-400">
+                            ${hasDni ? `<div class="leading-tight"><span class="text-slate-500">DNI:</span> <span class="font-mono text-slate-300">${esc(h.dni)}</span></div>` : ''}
+                            ${hasTel ? `<div class="leading-tight"><span class="text-slate-500">Tel:</span> <span class="font-mono text-slate-300">${esc(h.telefono)}</span></div>` : ''}
+                        </div>
+                    ` : '';
+
+                    row.innerHTML = `
+                        <td class="p-3 align-middle">
+                            <div class="relative inline-block hist-trigger cursor-pointer select-none" onclick="toggleHistTooltip(this, event)">
+                                <div class="inline-flex items-center gap-1">
+                                    <span class="font-semibold text-navy-900 leading-snug border-b border-dotted border-slate-400/70">${esc(h.nombre)}</span>
+                                    <i data-lucide="info" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                </div>
+                                <span class="block text-[11px] text-slate-400 leading-tight mt-0.5">${h.numCuotas} cuota${h.numCuotas === 1 ? '' : 's'}</span>
+                                <div class="hist-tooltip ${posClass} pointer-events-none absolute left-0 z-30 w-52 bg-slate-900 text-white rounded-lg px-3 py-2 shadow-xl border border-slate-700 text-left font-normal">
+                                    <div class="space-y-1">
+                                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                                            <span class="text-slate-400">Solicitado:</span>
+                                            <span class="font-semibold text-slate-100 tabular-nums">${solicitadoTxt}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                                            <span class="text-slate-400">Total cancelado:</span>
+                                            <div class="text-right tabular-nums">
+                                                <span class="font-bold text-emerald-400">${canceladoTxt}</span>
+                                                ${ganancia > 0 ? `<span class="block text-[9px] font-medium text-emerald-300/80 leading-none mt-0.5">+$${ganancia.toLocaleString('es-AR')}</span>` : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    ${extraPersonalHtml}
+                                    <div class="absolute ${arrowClass}"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-3 align-middle">
+                            <div class="flex flex-col leading-tight text-[11px] tabular-nums">
+                                <span class="text-slate-500">Inicio: <strong class="font-medium text-slate-700">${formatShortDate(h.fechaInicio)}</strong></span>
+                                <span class="text-slate-500 mt-0.5">Cancel.: <strong class="font-medium text-emerald-700">${formatShortDate(h.fechaFin)}</strong></span>
+                            </div>
+                        </td>
+                        <td class="p-3 text-right align-middle">
+                            <button type="button" onclick="deleteHistoryClient('${h.id}')" class="floating-action-icon text-slate-600 hover:text-bordo-700 p-1 rounded transition inline-flex items-center justify-center" title="Eliminar del historial">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                            </button>
+                        </td>
+                    `;
+                    historyBody.appendChild(row);
+                });
+            }
+
+            document.getElementById('statActiveClients').textContent = activeClients.length;
+            document.getElementById('statTotalPending').textContent = `$${totalPendingMoney.toLocaleString('es-AR')}`;
+            document.getElementById('statHistoryCount').textContent = historyClients.length;
+            renderProfit();
+
             lucide.createIcons();
         }
 
-        window.addEventListener('DOMContentLoaded', function () {
-            loadInitialOrSavedState();
-            renderDashboard();
+        window.addEventListener('load', renderDashboard);
+        setInterval(() => renderDashboard(), 30 * 60 * 1000);
+        window.matchMedia('(min-width: 768px)').addEventListener('change', () => renderDashboard());
+        setTimeout(() => {
+            if (!window.cloudApi) {
+                document.getElementById('loginMsg').textContent = 'No se pudo conectar con la nube. Revisá tu conexión a internet y recargá la página.';
+            }
+        }, 10000);
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAZn5e6jrwGfNtk0ov8HKyQ736OIzf5OHI",
+            authDomain: "fichaseguimiento.firebaseapp.com",
+            projectId: "fichaseguimiento",
+            storageBucket: "fichaseguimiento.firebasestorage.app",
+            messagingSenderId: "95928333880",
+            appId: "1:95928333880:web:7b1890dcf84691b08998cd"
+        };
+
+        // Las cuentas autorizadas NO están en este código: se definen solo en las reglas de Firestore (Firebase).
+
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (initErr) {
+            console.error(initErr);
+            const m = document.getElementById('loginMsg');
+            if (m) m.textContent = 'Error al iniciar Firebase: ' + (initErr.message || initErr);
+            throw initErr;
+        }
+
+        const loginScreen = document.getElementById('loginScreen');
+        const loginMsg = document.getElementById('loginMsg');
+        const loginBtn = document.getElementById('loginBtn');
+
+        const remote = { activos: new Map(), historial: new Map() };
+        const lists = { activos: [], historial: [] };
+        let unsubs = [];
+
+        const stable = (v) => {
+            if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+            if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+            return JSON.stringify(v === undefined ? null : v);
+        };
+        const tsOf = (c) => Number((String(c.id).match(/_(\d{10,})/) || [])[1]) || 0;
+
+        function showLogin(msg, showBtn) {
+            document.body.classList.remove('cloud-ok');
+            loginScreen.classList.remove('hidden');
+            loginMsg.textContent = msg;
+            loginBtn.classList.toggle('hidden', !showBtn);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function pushToUi() {
+            const a = [...lists.activos].sort((x, y) => tsOf(x) - tsOf(y));
+            const h = [...lists.historial].sort((x, y) => (y.cancelOrder || tsOf(y)) - (x.cancelOrder || tsOf(x)));
+            window.setCloudData(a, h);
+        }
+
+        const ready = { activos: false, historial: false };
+
+        function listen(name) {
+            return onSnapshot(collection(db, name), (snap) => {
+                remote[name] = new Map();
+                lists[name] = snap.docs.map(d => {
+                    const data = d.data();
+                    remote[name].set(d.id, stable(data));
+                    return data;
+                });
+                pushToUi();
+                ready[name] = true;
+                if (ready.activos && ready.historial) {
+                    document.body.classList.add('cloud-ok');
+                    loginScreen.classList.add('hidden');
+                }
+            }, async (err) => {
+                console.error(err);
+                stopListening();
+                const mail = auth.currentUser && auth.currentUser.email ? auth.currentUser.email : 'esta cuenta';
+                try { await signOut(auth); } catch (e) {}
+                clearData();
+                showLogin('La cuenta ' + mail + ' no tiene permiso para ver estos datos.', true);
+            });
+        }
+
+        function stopListening() { unsubs.forEach(u => u()); unsubs = []; }
+
+        function clearData() {
+            document.body.classList.remove('cloud-ok');
+            remote.activos = new Map(); remote.historial = new Map();
+            lists.activos = []; lists.historial = [];
+            window.setCloudData([], []);
+        }
+
+        async function sync(active, history) {
+            const batch = writeBatch(db);
+            let ops = 0;
+            [['activos', active], ['historial', history]].forEach(([name, list]) => {
+                const ids = new Set();
+                list.forEach(item => {
+                    const id = String(item.id);
+                    ids.add(id);
+                    const clean = JSON.parse(JSON.stringify(item));
+                    if (remote[name].get(id) !== stable(clean)) {
+                        batch.set(doc(db, name, id), clean);
+                        ops++;
+                    }
+                });
+                remote[name].forEach((_, id) => {
+                    if (!ids.has(id)) { batch.delete(doc(db, name, id)); ops++; }
+                });
+            });
+            if (ops > 0) await batch.commit();
+        }
+
+        getRedirectResult(auth).catch((e) => {
+            console.error(e);
+            showLogin('No se pudo completar el inicio de sesión (' + (e && e.code ? e.code : 'error') + '). Intentá nuevamente.', true);
         });
+
+        async function login() {
+            const provider = new GoogleAuthProvider();
+            try {
+                loginBtn.classList.add('hidden');
+                loginMsg.textContent = 'Abriendo acceso con Google…';
+                await signInWithPopup(auth, provider);
+            } catch (e) {
+                console.error(e);
+                const code = e && e.code ? e.code : '';
+                if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                    loginMsg.textContent = 'Redirigiendo a Google…';
+                    await signInWithRedirect(auth, provider);
+                    return;
+                }
+                showLogin('No se pudo iniciar sesión' + (code ? ' (' + code + ')' : '') + '. Tocá "Entrar con Google" para reintentar.', true);
+            }
+        }
+
+        async function logout() {
+            stopListening();
+            clearData();
+            showLogin('Sesión cerrada.', true);
+            await signOut(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            stopListening();
+            clearData();
+            ready.activos = false; ready.historial = false;
+            if (!user) { showLogin('Iniciá sesión con tu cuenta de Google autorizada.', true); return; }
+            showLogin('Verificando acceso…', false);
+            unsubs = [listen('activos'), listen('historial')];
+        });
+
+        window.cloudApi = { login, logout, sync };
     </script>
 </body>
 </html>
