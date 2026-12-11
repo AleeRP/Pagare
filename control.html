@@ -131,6 +131,18 @@
             visibility: visible;
             transform: translateY(0);
         }
+        /* Tooltip flotante en Ganancia Mensual */
+        .profit-tooltip {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px);
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+        }
+        .profit-tooltip.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
     </style>
     <script>
         window.addEventListener('error', function (ev) {
@@ -161,7 +173,6 @@
             </button>
         </div>
     </div>
-
 
     <!-- FORMULARIO MANUAL / EDICIÓN -->
     <div id="manualModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
@@ -241,24 +252,23 @@
             <div class="flex items-center shrink-0">
                 <input type="file" id="clientFileInput" accept="application/pdf,.txt,.json,.csv" class="hidden" onchange="handleClientFileSelect(event)">
                 <div class="relative" id="addMenuWrap">
-                    <button onclick="toggleAddMenu(event)" class="bg-bordo-700 hover:bg-bordo-800 text-white text-[10px] font-medium h-8 px-2.5 sm:px-3 rounded-lg transition inline-flex items-center justify-center gap-1 sm:gap-1.5 shadow-sm whitespace-nowrap">
-                        <i data-lucide="upload-cloud" class="w-3 h-3 shrink-0"></i>
-                        <span class="leading-none self-center">Cargar cliente</span>
-                        <i data-lucide="chevron-down" class="w-3 h-3 shrink-0"></i>
+                    <button type="button" onclick="toggleAddMenu(event)" class="bg-bordo-700 hover:bg-bordo-800 text-white text-[11px] font-semibold h-8 px-3 rounded-lg transition inline-flex items-center justify-center gap-1 shadow-sm whitespace-nowrap">
+                        <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="leading-none self-center">+Carga</span>
                     </button>
-                    <div id="addMenu" class="hidden absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-200 overflow-hidden z-50">
-                        <button onclick="closeAddMenu(); document.getElementById('clientFileInput').click()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
-                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-bordo-700 shrink-0"></i> Con pagaré (PDF)
+                    <div id="addMenu" class="hidden absolute right-0 top-full mt-2 w-40 bg-white rounded-lg shadow-lg border border-slate-200 overflow-hidden z-50">
+                        <button type="button" onclick="closeAddMenu(); openManualForm()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+                            <i data-lucide="pencil-line" class="w-3.5 h-3.5 text-bordo-700 shrink-0"></i> Manual
                         </button>
-                        <button onclick="closeAddMenu(); openManualForm()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-t border-slate-100">
-                            <i data-lucide="pencil-line" class="w-3.5 h-3.5 text-bordo-700 shrink-0"></i> Sin pagaré (manual)
+                        <button type="button" onclick="closeAddMenu(); document.getElementById('clientFileInput').click()" class="w-full text-left px-3 py-2.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 border-t border-slate-100">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-bordo-700 shrink-0"></i> Pagaré
                         </button>
                     </div>
                 </div>
-                <button id="themeBtn" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" class="ml-1.5 sm:ml-2 bg-navy-800 hover:bg-slate-700 text-slate-300 h-8 w-8 rounded-lg transition inline-flex items-center justify-center shrink-0">
+                <button id="themeBtn" type="button" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" class="ml-1.5 sm:ml-2 bg-navy-800 hover:bg-slate-700 text-slate-300 h-8 w-8 rounded-lg transition inline-flex items-center justify-center shrink-0">
                     <i data-lucide="moon" class="w-3.5 h-3.5"></i>
                 </button>
-                <button onclick="cloudApi.logout()" title="Cerrar sesión" class="ml-1.5 sm:ml-2 bg-navy-800 hover:bg-slate-700 text-slate-300 h-8 w-8 rounded-lg transition inline-flex items-center justify-center shrink-0">
+                <button type="button" onclick="cloudApi.logout()" title="Cerrar sesión" class="ml-1.5 sm:ml-2 bg-navy-800 hover:bg-slate-700 text-slate-300 h-8 w-8 rounded-lg transition inline-flex items-center justify-center shrink-0">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
@@ -291,52 +301,46 @@
             </div>
         </div>
 
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
-                <div>
-                    <span class="text-xs text-slate-500 font-medium block">Clientes Activos</span>
-                    <span id="statActiveClients" class="text-2xl font-bold text-navy-900">0</span>
-                </div>
-                <div class="w-10 h-10 rounded-full bg-slate-100 text-navy-900 flex items-center justify-center">
-                    <i data-lucide="users" class="w-5 h-5"></i>
+        <!-- JERARQUÍA ASIMÉTRICA DEL PANEL SUPERIOR -->
+        <section class="grid grid-cols-2 gap-2.5">
+            <!-- Fila 1 Izquierda: Saldo Total Pendiente -->
+            <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm flex flex-col justify-between min-w-0">
+                <span class="text-[11px] text-slate-500 font-medium block truncate">Saldo Total Pendiente</span>
+                <span id="statTotalPending" class="text-lg sm:text-2xl font-bold text-bordo-700 tabular-nums mt-1 truncate">$0</span>
+            </div>
+
+            <!-- Fila 1 Derecha: Ganancia Mensual con flecha arriba-derecha y tooltip -->
+            <div id="profitWrap" class="relative min-w-0">
+                <button type="button" onclick="toggleProfitTooltip(event)" class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm flex flex-col justify-between text-left w-full h-full hover:border-slate-300 transition">
+                    <div class="flex items-start justify-between gap-1 w-full">
+                        <span id="statProfitLabel" class="text-[11px] text-slate-500 font-medium leading-tight truncate">Ganancia del mes</span>
+                        <span id="profitArrowWrap" class="text-emerald-700 shrink-0 -mt-0.5 -mr-0.5 transition-transform duration-200">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                    <div class="mt-1 w-full">
+                        <span id="statProfit" class="text-lg sm:text-2xl font-bold text-emerald-700 tabular-nums block truncate">$0</span>
+                        <span id="statProfitCount" class="text-[10px] text-slate-400 block truncate">0 cuotas cobradas</span>
+                    </div>
+                </button>
+
+                <div id="profitTooltip" onclick="event.stopPropagation()" class="profit-tooltip absolute right-0 top-full mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-200 z-40 px-3.5 py-2">
+                    <div id="profitList" class="divide-y divide-slate-100"></div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
-                <div>
-                    <span class="text-xs text-slate-500 font-medium block">Saldo Total Pendiente</span>
-                    <span id="statTotalPending" class="text-2xl font-bold text-bordo-700">$0</span>
-                </div>
-                <div class="w-10 h-10 rounded-full bg-bordo-600/10 text-bordo-700 flex items-center justify-center">
-                    <i data-lucide="wallet" class="w-5 h-5"></i>
-                </div>
+            <!-- Fila 2 Izquierda: Píldora Clientes Activos -->
+            <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                <span class="text-[11px] text-slate-500 font-medium truncate">Clientes Activos</span>
+                <span id="statActiveClients" class="text-sm font-bold text-navy-900 tabular-nums shrink-0">0</span>
             </div>
 
-            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
-                <div>
-                    <span class="text-xs text-slate-500 font-medium block">Préstamos Finalizados</span>
-                    <span id="statHistoryCount" class="text-2xl font-bold text-emerald-700">0</span>
-                </div>
-                <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-                </div>
+            <!-- Fila 2 Derecha: Píldora Finalizados -->
+            <div class="bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 shadow-sm flex items-center justify-between gap-2 min-w-0">
+                <span class="text-[11px] text-slate-500 font-medium truncate">Finalizados</span>
+                <span id="statHistoryCount" class="text-sm font-bold text-emerald-700 tabular-nums shrink-0">0</span>
             </div>
-
-            <button type="button" onclick="toggleProfitPanel()" class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between text-left w-full hover:border-slate-300 transition">
-                <div>
-                    <span id="statProfitLabel" class="text-xs text-slate-500 font-medium block">Ganancia del mes</span>
-                    <span id="statProfit" class="text-2xl font-bold text-emerald-700">$0</span>
-                    <span id="statProfitCount" class="text-[11px] text-slate-400 block">0 cuotas cobradas</span>
-                </div>
-                <div id="profitIconWrap" class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                    <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                </div>
-            </button>
         </section>
-
-        <div id="profitPanel" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm px-4">
-            <div id="profitList"></div>
-        </div>
 
         <section class="space-y-4">
             <div class="flex justify-between items-center border-b border-slate-200 pb-2">
@@ -355,7 +359,7 @@
                     <i data-lucide="user-check" class="w-6 h-6"></i>
                 </div>
                 <h3 class="text-sm font-bold text-navy-900">No hay clientes activos en este momento</h3>
-                <p class="text-xs text-slate-500 max-w-sm mx-auto">Usá el botón <span class="font-semibold text-slate-700">"Cargar cliente"</span> arriba para subir tu PDF y registrar automáticamente la ficha con sus datos exactos.</p>
+                <p class="text-xs text-slate-500 max-w-sm mx-auto">Usá el botón <span class="font-semibold text-slate-700">"+Carga"</span> arriba para subir tu PDF o registrar un cliente manual.</p>
             </div>
         </section>
 
@@ -649,7 +653,6 @@
             }
         }
 
-
         // ===== CLIENTES MANUALES (sin pagaré) =====
         const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         const expandedIds = new Set();
@@ -657,11 +660,13 @@
 
         function toggleAddMenu(e) {
             e.stopPropagation();
+            closeProfitTooltip();
             document.getElementById('addMenu').classList.toggle('hidden');
         }
         function closeAddMenu() { document.getElementById('addMenu').classList.add('hidden'); }
         document.addEventListener('click', (e) => {
             if (!e.target.closest('#addMenuWrap')) closeAddMenu();
+            if (!e.target.closest('#profitWrap')) closeProfitTooltip();
             if (!e.target.closest('.hist-trigger')) {
                 document.querySelectorAll('.hist-trigger.active').forEach(el => el.classList.remove('active'));
             }
@@ -703,7 +708,7 @@
             document.getElementById('mNombre').value = cl.nombre || '';
             document.getElementById('mDni').value = cl.dni || '';
             document.getElementById('mTelefono').value = cl.telefono || '';
-            document.getElementById('mMonto').value = String(cl.montoInicial || '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            document.getElementById('mMonto').value = cl.montoInicial ? Number(cl.montoInicial).toLocaleString('es-AR') : '';
             document.getElementById('mInteres').value = cl.interesMensual ?? '';
             document.getElementById('mCuotas').value = cl.numCuotas || '';
             document.getElementById('mFrecuencia').value = cl.frecuencia || 'mensual';
@@ -721,7 +726,7 @@
             const caret = el.selectionStart;
             const digitsBeforeCaret = el.value.slice(0, caret).replace(/\D/g, '').length;
             const digits = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-            el.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
             let pos = 0, seen = 0;
             while (pos < el.value.length && seen < digitsBeforeCaret) {
                 if (/\d/.test(el.value[pos])) seen++;
@@ -882,9 +887,9 @@
         });
         window.addEventListener('load', updateThemeIcon);
 
-        // ===== GANANCIA MENSUAL =====
+        // ===== GANANCIA MENSUAL CON TOOLTIP =====
         const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-        const fmtMoney = n => '$' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const fmtMoney = n => '$' + Number(Math.round(n)).toLocaleString('es-AR');
         const ymKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
         let profitOpen = false;
 
@@ -913,10 +918,17 @@
             return map;
         }
 
-        function toggleProfitPanel() {
+        function toggleProfitTooltip(e) {
+            if (e) e.stopPropagation();
+            closeAddMenu();
             profitOpen = !profitOpen;
             renderProfit();
-            lucide.createIcons();
+        }
+
+        function closeProfitTooltip() {
+            if (!profitOpen) return;
+            profitOpen = false;
+            renderProfit();
         }
 
         function renderProfit() {
@@ -926,22 +938,25 @@
             document.getElementById('statProfitLabel').textContent = 'Ganancia de ' + MESES[new Date().getMonth()].toLowerCase();
             document.getElementById('statProfit').textContent = fmtMoney(now.g);
             document.getElementById('statProfitCount').textContent = `${now.n} cuota${now.n === 1 ? '' : 's'} cobrada${now.n === 1 ? '' : 's'}`;
-            document.getElementById('profitIconWrap').innerHTML = `<i data-lucide="${profitOpen ? 'chevron-up' : 'chevron-down'}" class="w-5 h-5"></i>`;
 
-            const panel = document.getElementById('profitPanel');
-            panel.classList.toggle('hidden', !profitOpen);
+            const arrowWrap = document.getElementById('profitArrowWrap');
+            if (arrowWrap) arrowWrap.style.transform = profitOpen ? 'rotate(90deg)' : 'rotate(0deg)';
+
+            const tooltip = document.getElementById('profitTooltip');
+            if (tooltip) tooltip.classList.toggle('open', profitOpen);
+
             const prev = Object.keys(map).filter(k => k !== cur).sort().reverse();
             document.getElementById('profitList').innerHTML = prev.length === 0
-                ? '<p class="text-xs text-slate-400 py-4">Todavía no hay meses anteriores.</p>'
-                : prev.map((k, i) => {
+                ? '<p class="text-xs text-slate-400 py-3 text-center">Todavía no hay meses anteriores.</p>'
+                : prev.map((k) => {
                     const [y, m] = k.split('-').map(Number);
                     const r = map[k];
-                    return `<div class="flex items-center justify-between py-3 ${i < prev.length - 1 ? 'border-b border-slate-100' : ''}">
+                    return `<div class="flex items-center justify-between py-2.5 gap-2">
                         <div>
-                            <p class="text-sm font-semibold text-navy-900">${MESES[m - 1]} ${y}</p>
-                            <p class="text-[11px] text-slate-400">${r.n} cuota${r.n === 1 ? '' : 's'} cobrada${r.n === 1 ? '' : 's'}</p>
+                            <p class="text-xs font-semibold text-navy-900">${MESES[m - 1]} ${y}</p>
+                            <p class="text-[10px] text-slate-400">${r.n} cuota${r.n === 1 ? '' : 's'} cobrada${r.n === 1 ? '' : 's'}</p>
                         </div>
-                        <p class="text-sm font-bold text-emerald-700">${fmtMoney(r.g)}</p>
+                        <p class="text-xs font-bold text-emerald-700 tabular-nums">${fmtMoney(r.g)}</p>
                     </div>`;
                 }).join('');
         }
