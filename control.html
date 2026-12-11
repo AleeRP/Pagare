@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Cobranza</title>
     <script>
-        // Restore theme preference before first paint to prevent theme flash
         (function () {
             try {
                 var savedTheme = localStorage.getItem('control_html_theme');
@@ -40,9 +39,7 @@
         };
     </script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- OCR for scanned PDFs (used only if PDF has no selectable text) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <!-- PDF.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
         if (window.pdfjsLib) {
@@ -59,8 +56,6 @@
             color: #0f172a;
             overflow-x: hidden;
         }
-
-        /* Softened Option 3 dark and light mode surfaces and low-intrusion borders */
         html.dark body {
             background-color: #080d1a;
             color: #e2e8f0;
@@ -80,7 +75,7 @@
             color: #f1f5f9;
         }
 
-        /* 5px minimalist solo-red flashing indicator for due/overdue installments */
+        /* Indicador parpadeante rojo de 5px */
         .dot-5px {
             display: inline-block;
             width: 5px;
@@ -104,7 +99,6 @@
             .dot-5px { animation: none; }
         }
 
-        /* Monthly earnings popover transition */
         .profit-popover {
             opacity: 0;
             visibility: hidden;
@@ -117,7 +111,18 @@
             transform: translateY(0);
         }
 
-        /* Remove number input spinners */
+        .hist-popover {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px);
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+        }
+        .hist-popover.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
         input[type=number] {
             -moz-appearance: textfield;
             appearance: textfield;
@@ -128,52 +133,30 @@
             margin: 0;
         }
 
-        /* Gate main app chrome and container until Firebase confirms permissions on both collections */
-        body:not(.cloud-ok) #topBar,
-        body:not(.cloud-ok) #mobileAppContainer {
+        body:not(.cloud-ok) > #appMain {
             display: none !important;
         }
     </style>
-    <script>
-        window.addEventListener('error', function (ev) {
-            var m = document.getElementById('loginMsg');
-            if (m && !document.body.classList.contains('cloud-ok')) {
-                m.textContent = 'Error de carga: ' + (ev.message || 'desconocido') + (ev.lineno ? ' (línea ' + ev.lineno + ')' : '');
-            }
-        });
-        window.addEventListener('unhandledrejection', function (ev) {
-            var m = document.getElementById('loginMsg');
-            var r = ev.reason;
-            if (m && !document.body.classList.contains('cloud-ok')) {
-                m.textContent = 'Error de conexión: ' + (r && (r.code || r.message) ? (r.code || r.message) : String(r));
-            }
-        });
-    </script>
 </head>
 <body class="min-h-screen pb-12">
 
-    <!-- Auth Gate Screen -->
+    <!-- PANTALLA DE ACCESO -->
     <div id="loginScreen" class="fixed inset-0 z-[60] bg-navy-950 flex items-center justify-center p-6">
-        <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl max-w-sm w-full p-6 shadow-xl text-center space-y-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl text-center space-y-4">
             <div class="bg-bordo-700 text-white w-10 h-10 rounded-xl flex items-center justify-center mx-auto">
                 <i data-lucide="lock" class="w-5 h-5"></i>
             </div>
             <div>
-                <h2 class="font-bold soft-heading text-navy-900 text-base">Panel de Cobranza</h2>
-                <p id="loginMsg" class="text-xs soft-muted text-slate-500 mt-1">Conectando…</p>
+                <h2 class="font-bold text-navy-900 text-base">Panel de Cobranza</h2>
+                <p id="loginMsg" class="text-xs text-slate-500 mt-1">Conectando…</p>
             </div>
-            <button
-                type="button"
-                id="loginBtn"
-                onclick="cloudApi.login()"
-                class="hidden w-full bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-xl transition"
-            >
+            <button id="loginBtn" onclick="cloudApi.login()" class="hidden w-full bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-xl transition">
                 Entrar con Google
             </button>
         </div>
     </div>
 
-    <!-- PDF / OCR Processing Modal -->
+    <!-- MODAL DE CARGA OCR / PAGARÉ -->
     <div id="loadingModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
         <div class="bg-navy-900 text-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-700 text-center space-y-4">
             <div class="w-12 h-12 border-4 border-bordo-700 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -182,9 +165,9 @@
         </div>
     </div>
 
-    <!-- Manual Loan / Edit Modal -->
+    <!-- MODAL MANUAL / EDICIÓN -->
     <div id="manualModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4" onclick="closeManualModal()">
-        <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl shadow-xl p-4 w-full max-w-sm max-h-[92vh] overflow-y-auto space-y-3" onclick="event.stopPropagation()">
+        <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl shadow-xl p-4 w-full max-w-sm space-y-3" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between">
                 <h2 id="modalHeading" class="text-sm font-bold soft-heading">Nuevo préstamo</h2>
                 <button
@@ -206,29 +189,6 @@
                         placeholder="Ej: Valeria Córdoba"
                         class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
                     >
-                </div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label for="fDni" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">DNI <span class="font-normal opacity-70">(opcional)</span></label>
-                        <input
-                            type="text"
-                            inputmode="numeric"
-                            id="fDni"
-                            placeholder="Ej: 38.456.789"
-                            class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                        >
-                    </div>
-                    <div>
-                        <label for="fTelefono" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Celular <span class="font-normal opacity-70">(opcional)</span></label>
-                        <input
-                            type="tel"
-                            inputmode="tel"
-                            id="fTelefono"
-                            placeholder="Ej: 387 512-3456"
-                            class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
-                        >
-                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -272,8 +232,8 @@
                             class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading tabular-nums focus:outline-none focus:ring-2 focus:ring-bordo-700"
                         >
                     </div>
-                    <div id="fFrecuenciaWrap">
-                        <label for="fFrecuencia" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Plazo de pagos</label>
+                    <div id="fFrecWrap">
+                        <label for="fFrecuencia" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Plazo</label>
                         <select
                             id="fFrecuencia"
                             class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
@@ -320,98 +280,94 @@
         </div>
     </div>
 
-    <!-- Solid, Opaque, Immovable Top Header Bar -->
-    <header id="topBar" class="fixed top-0 left-0 right-0 z-40 w-full bg-[#ffffff] dark:bg-[#0a0f1d] text-[#0f172a] dark:text-[#f1f5f9] border-b border-slate-200 dark:border-slate-800 shadow-sm">
-        <div class="max-w-md mx-auto px-3 h-14 flex items-center justify-between gap-2 bg-[#ffffff] dark:bg-[#0a0f1d]">
-            <div class="flex items-center gap-2 min-w-0">
-                <div class="bg-bordo-700 text-white w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
-                    <i data-lucide="wallet" class="w-4 h-4"></i>
-                </div>
-                <div class="min-w-0">
-                    <h1 class="font-bold text-sm tracking-tight truncate">Cobranzas</h1>
-                    <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Seguimiento y control</p>
-                </div>
-            </div>
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div id="appMain" class="max-w-md mx-auto px-3 pt-20">
 
-            <div class="flex items-center gap-1.5 shrink-0">
-                <!-- '+' Cargar dropdown (Manual and Pagaré) -->
-                <div class="relative" id="cargarMenuWrap">
-                    <button
-                        type="button"
-                        onclick="toggleCargarMenu(event)"
-                        class="bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-8 px-2.5 rounded-xl transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap"
-                    >
-                        <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[1.75] shrink-0"></i>
-                        <span class="leading-none">Cargar</span>
-                    </button>
-
-                    <div
-                        id="cargarMenu"
-                        class="hidden absolute right-0 top-full mt-2 w-40 bg-[#ffffff] dark:bg-[#111a2e] text-slate-800 dark:text-slate-100 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50"
-                    >
-                        <button
-                            type="button"
-                            onclick="closeCargarMenu(); openManualModal()"
-                            class="w-full text-left px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 transition"
-                        >
-                            <i data-lucide="pencil-line" class="w-3.5 h-3.5 text-bordo-700 dark:text-rose-400 shrink-0"></i>
-                            <span>Manual</span>
-                        </button>
-                        <button
-                            type="button"
-                            onclick="closeCargarMenu(); triggerPagareInput()"
-                            class="w-full text-left px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 transition"
-                        >
-                            <i data-lucide="file-text" class="w-3.5 h-3.5 text-bordo-700 dark:text-rose-400 shrink-0"></i>
-                            <span>Pagaré</span>
-                        </button>
+        <!-- BARRA SUPERIOR FIJA, SÓLIDA Y OPACA -->
+        <header id="topBar" class="fixed top-0 left-0 right-0 z-40 w-full bg-[#ffffff] dark:bg-[#0a0f1d] text-[#0f172a] dark:text-[#f1f5f9] border-b border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="max-w-md mx-auto px-3 h-14 flex items-center justify-between gap-2 bg-[#ffffff] dark:bg-[#0a0f1d]">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="bg-bordo-700 text-white w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="font-bold text-sm tracking-tight truncate">Cobranzas</h1>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Seguimiento y control</p>
                     </div>
                 </div>
 
-                <input type="file" id="pagareFileInput" accept="application/pdf,.txt,.json,.csv" class="hidden" onchange="handlePagareFile(event)">
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="relative" id="cargarMenuWrap">
+                        <button
+                            type="button"
+                            onclick="toggleCargarMenu(event)"
+                            class="bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-8 px-2.5 rounded-xl transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap"
+                        >
+                            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[1.75] shrink-0"></i>
+                            <span class="leading-none">Cargar</span>
+                        </button>
 
-                <!-- Theme Switcher Button -->
-                <button
-                    type="button"
-                    id="themeBtn"
-                    onclick="toggleTheme()"
-                    aria-label="Cambiar tema claro u oscuro"
-                    class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 w-8 rounded-xl transition inline-flex items-center justify-center shrink-0"
-                >
-                    <i data-lucide="sun" class="w-4 h-4"></i>
-                </button>
+                        <div
+                            id="cargarMenu"
+                            class="hidden absolute right-0 top-full mt-2 w-40 bg-[#ffffff] dark:bg-[#111a2e] text-slate-800 dark:text-slate-100 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50"
+                        >
+                            <button
+                                type="button"
+                                onclick="closeCargarMenu(); openManualModal()"
+                                class="w-full text-left px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 transition"
+                            >
+                                <i data-lucide="pencil-line" class="w-3.5 h-3.5 text-bordo-700 dark:text-rose-400 shrink-0"></i>
+                                <span>Manual</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick="closeCargarMenu(); triggerPagareInput()"
+                                class="w-full text-left px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 transition"
+                            >
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-bordo-700 dark:text-rose-400 shrink-0"></i>
+                                <span>Pagaré</span>
+                            </button>
+                        </div>
+                    </div>
 
-                <!-- Exit / Sign Out Button -->
-                <button
-                    type="button"
-                    onclick="exitSessionView()"
-                    title="Salir"
-                    aria-label="Salir"
-                    class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 px-2.5 rounded-xl text-[11px] font-semibold transition inline-flex items-center justify-center gap-1 shrink-0"
-                >
-                    <i data-lucide="log-out" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                    <span>Salir</span>
-                </button>
+                    <input type="file" id="pagareFileInput" accept=".txt,.json,.csv,.pdf" class="hidden" onchange="handlePagareFile(event)">
+
+                    <button
+                        type="button"
+                        id="themeBtn"
+                        onclick="toggleTheme()"
+                        aria-label="Cambiar tema claro u oscuro"
+                        class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 w-8 rounded-xl transition inline-flex items-center justify-center shrink-0"
+                    >
+                        <i data-lucide="sun" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Botón salir solo con ícono -->
+                    <button
+                        type="button"
+                        onclick="exitSessionView()"
+                        title="Cerrar sesión"
+                        aria-label="Cerrar sesión"
+                        class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 w-8 rounded-xl transition inline-flex items-center justify-center shrink-0"
+                    >
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                    </button>
+                </div>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Main Mobile Container -->
-    <div id="mobileAppContainer" class="max-w-md mx-auto px-3 pt-20">
-
-        <!-- Inline Notice Message Bar -->
+        <!-- BARRA DE AVISO -->
         <div
             id="noticeBar"
             class="hidden soft-surface bg-white border border-rose-300/70 dark:border-rose-800/60 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 shadow-sm mb-3.5"
         >
-            <span id="noticeText" class="font-medium text-bordo-700 dark:text-rose-300 whitespace-pre-line"></span>
-            <button type="button" onclick="hideNotice()" class="text-[11px] font-bold underline shrink-0 self-start">Cerrar</button>
+            <span id="noticeText" class="font-medium text-bordo-700 dark:text-rose-300"></span>
+            <button type="button" onclick="hideNotice()" class="text-[11px] font-bold underline shrink-0">Cerrar</button>
         </div>
 
-        <!-- TOP SECTION: Asymmetric Summary Grid + Activos / Finalizados ABOVE the Horizontal Divider -->
+        <!-- PANEL SUPERIOR ASIMÉTRICO + ACTIVOS / FINALIZADOS -->
         <section class="space-y-2.5" aria-label="Resumen principal">
             <div class="grid grid-cols-2 gap-2.5 items-stretch">
-                <!-- Primary Metric Left: Saldo Pendiente -->
                 <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between min-w-0">
                     <span class="text-[11px] font-medium soft-muted text-slate-500">Saldo Pendiente</span>
                     <div class="mt-2">
@@ -420,7 +376,6 @@
                     </div>
                 </div>
 
-                <!-- Primary Metric Right: Ganancia del mes with Interactive Monthly Tooltip -->
                 <div class="relative min-w-0" id="profitWrap">
                     <button
                         type="button"
@@ -443,7 +398,6 @@
                         </div>
                     </button>
 
-                    <!-- Monthly Earnings Breakdown Tooltip -->
                     <div
                         id="profitPopover"
                         onclick="event.stopPropagation()"
@@ -458,7 +412,6 @@
                 </div>
             </div>
 
-            <!-- Activos and Finalizados row sitting ABOVE the horizontal divider -->
             <div class="grid grid-cols-2 gap-2.5">
                 <div class="soft-surface bg-white border border-slate-200/90 rounded-xl px-3.5 py-2 shadow-sm flex items-center justify-between gap-2 min-w-0">
                     <span class="text-[11px] font-medium soft-muted text-slate-500 truncate">Activos</span>
@@ -471,10 +424,10 @@
             </div>
         </section>
 
-        <!-- Subtle Horizontal Divider Line with Extra Vertical Breathing Room Before Seguimiento / Historial -->
+        <!-- DELIMITACIÓN HORIZONTAL CON AIRE -->
         <div class="my-5 border-t border-slate-200/80 dark:border-slate-800/85" role="separator"></div>
 
-        <!-- LOWER SECTION: Seguimiento & Historial Tabs and Lists -->
+        <!-- SEGUIMIENTO E HISTORIAL -->
         <div class="space-y-3">
             <div class="soft-inset bg-slate-200/60 border border-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
                 <button
@@ -499,12 +452,10 @@
                 </button>
             </div>
 
-            <!-- SEGUIMIENTO SECTION -->
             <section id="viewSeguimiento" class="space-y-2.5" aria-label="Seguimiento">
                 <div id="seguimientoCards" class="space-y-2.5"></div>
             </section>
 
-            <!-- HISTORIAL SECTION -->
             <section id="viewHistorial" class="hidden space-y-2" aria-label="Historial">
                 <div id="historialCards" class="space-y-2"></div>
             </section>
@@ -518,12 +469,12 @@
             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
         ];
 
-        // State starts empty until cloud data or new entries arrive
         let loans = [];
         let historyRecords = [];
         let expandedIds = new Set();
         let activeTab = 'seguimiento';
         let profitOpen = false;
+        let openHistId = null;
         let editingLoanId = null;
 
         function fmtMoney(amount) {
@@ -536,51 +487,179 @@
             });
         }
 
-        // Compact numeric DD/MM/YY date format
-        function toCompactDate(rawDate) {
-            const parts = String(rawDate || '').trim().split('/');
-            if (parts.length !== 3) return String(rawDate || '');
+        function toCompactDate(ddmmyyyy) {
+            const parts = String(ddmmyyyy || '').split('/');
+            if (parts.length !== 3) return ddmmyyyy;
             return parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0') + '/' + parts[2].slice(-2);
         }
 
-        function currentYmKey(d) {
+        function ymKey(d) {
             const dt = d || new Date();
             return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
         }
 
-        function gainPerInstallment(loan) {
-            const total = Number(loan.montoTotal) || 0;
-            const principal = Number(loan.saldoPrestado ?? loan.montoInicial) || 0;
-            const count = Number(loan.numCuotas) || 1;
-            return Math.round((total - principal) / count);
+        function dueDateObj(client, i) {
+            const parts = String(client.fechaRaw || client.fechaInicio || '').split('/').map(Number);
+            const d = parts[0], m = parts[1], y = parts[2];
+            if (!d || !m || !y) return null;
+            const n = i + 1;
+            if (client.frecuencia === 'semanal') return new Date(y, m - 1, d + 7 * n);
+            if (client.frecuencia === 'quincenal') return new Date(y, m - 1, d + 15 * n);
+            const dt = new Date(y, m - 1 + n, 1);
+            const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+            dt.setDate(Math.min(d, last));
+            return dt;
         }
 
-        function setPaidInstallments(loan, nextCount) {
-            const prevCount = Number(loan.cuotasPagadas) || 0;
-            const gainUnit = gainPerInstallment(loan);
-            loan.pagos = (Array.isArray(loan.pagos) ? loan.pagos : []).filter(function (p) {
-                return Number(p.n) < nextCount;
-            });
-            for (let i = prevCount; i < nextCount; i++) {
-                if (!loan.pagos.some(function (p) { return Number(p.n) === i; })) {
-                    loan.pagos.push({ n: i, ym: currentYmKey(), g: gainUnit });
+        function daysToNextDue(client) {
+            const paid = Number(client.cuotasPagadas) || 0;
+            const total = Number(client.numCuotas) || 1;
+            if (paid >= total) return null;
+            const dt = dueDateObj(client, paid);
+            if (!dt) return null;
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            return Math.round((dt - today) / 86400000);
+        }
+
+        function dueGroup(days) {
+            if (days === null) return 2;
+            if (days < 0) return 0;
+            return days <= 3 ? 1 : 2;
+        }
+
+        function dueTitle(days) {
+            if (days < 0) return 'Cuota vencida hace ' + (-days) + ' día' + (days === -1 ? '' : 's');
+            if (days === 0) return 'La cuota vence hoy';
+            return 'La cuota vence en ' + days + ' día' + (days === 1 ? '' : 's');
+        }
+
+        function gananciaPorCuota(loan) {
+            const diff = Math.max(0, (Number(loan.montoTotal) || 0) - (Number(loan.saldoPrestado) || 0));
+            return Math.round(diff / (Number(loan.numCuotas) || 1));
+        }
+
+        function setCuotasPagadasConRegistro(loan, nuevo) {
+            const viejo = Number(loan.cuotasPagadas) || 0;
+            const gCuota = gananciaPorCuota(loan);
+            loan.pagos = (Array.isArray(loan.pagos) ? loan.pagos : [])
+                .filter(function (p) { return p.n < nuevo; })
+                .map(function (p) { return Object.assign({}, p, { g: gCuota }); });
+
+            for (let n = viejo; n < nuevo; n++) {
+                if (!loan.pagos.some(function (p) { return p.n === n; })) {
+                    loan.pagos.push({ n: n, ym: ymKey(), g: gCuota });
                 }
             }
-            loan.cuotasPagadas = nextCount;
+            loan.cuotasPagadas = nuevo;
         }
 
-        function computeMonthlyEarningsMap() {
+        function computeMonthlyMap() {
             const map = {};
-            [...loans, ...historyRecords].forEach(function (loan) {
-                if (!Array.isArray(loan.pagos)) return;
-                loan.pagos.forEach(function (p) {
-                    if (!p || !p.ym) return;
-                    const entry = map[p.ym] || (map[p.ym] = { g: 0, n: 0 });
-                    entry.g += Number(p.g) || 0;
-                    entry.n += 1;
-                });
+            [...loans, ...historyRecords].forEach(function (item) {
+                if (Array.isArray(item.pagos) && item.pagos.length > 0) {
+                    item.pagos.forEach(function (p) {
+                        const key = p.ym || ymKey();
+                        if (!map[key]) map[key] = { g: 0, n: 0 };
+                        map[key].g += Number(p.g) || 0;
+                        map[key].n += 1;
+                    });
+                } else if ((Number(item.cuotasPagadas) || 0) > 0) {
+                    const key = ymKey();
+                    const gCuota = gananciaPorCuota(item);
+                    if (!map[key]) map[key] = { g: 0, n: 0 };
+                    map[key].g += (Number(item.cuotasPagadas) || 0) * gCuota;
+                    map[key].n += Number(item.cuotasPagadas) || 0;
+                }
             });
             return map;
+        }
+
+        function setCloudData(active, history) {
+            loans = (Array.isArray(active) ? active : []).map(function (c) {
+                const saldoPrestado = Number(c.saldoPrestado ?? c.montoInicial ?? 0);
+                const montoTotal = Number(c.montoTotal ?? saldoPrestado);
+                const numCuotas = Number(c.numCuotas ?? 1) || 1;
+                const cuotasPagadas = Number(c.cuotasPagadas ?? 0) || 0;
+                return Object.assign({}, c, {
+                    id: String(c.id),
+                    nombre: String(c.nombre || ''),
+                    fechaRaw: String(c.fechaInicio || c.fechaRaw || ''),
+                    saldoPrestado: saldoPrestado,
+                    montoTotal: montoTotal,
+                    interes: Number(c.interesMensual ?? c.interes ?? 0),
+                    numCuotas: numCuotas,
+                    cuotasPagadas: cuotasPagadas,
+                    frecuencia: c.frecuencia || 'mensual',
+                    pagos: Array.isArray(c.pagos) ? c.pagos : []
+                });
+            });
+
+            historyRecords = (Array.isArray(history) ? history : []).map(function (h) {
+                const saldoPrestado = Number(h.saldoPrestado ?? h.montoInicial ?? 0);
+                const montoTotal = Number(h.montoTotal ?? saldoPrestado);
+                const numCuotas = Number(h.numCuotas ?? 1) || 1;
+                return Object.assign({}, h, {
+                    id: String(h.id),
+                    nombre: String(h.nombre || ''),
+                    fechaRaw: String(h.fechaInicio || h.fechaRaw || ''),
+                    fechaCancelRaw: String(h.fechaFin || h.fechaCancelRaw || ''),
+                    saldoPrestado: saldoPrestado,
+                    montoTotal: montoTotal,
+                    numCuotas: numCuotas,
+                    cuotasPagadas: Number(h.cuotasPagadas ?? numCuotas) || numCuotas,
+                    pagos: Array.isArray(h.pagos) ? h.pagos : []
+                });
+            });
+
+            renderDashboard();
+        }
+
+        function toCloudPayload(list, isHistory) {
+            return list.map(function (item) {
+                const base = Object.assign({}, item, {
+                    id: String(item.id),
+                    nombre: item.nombre,
+                    fechaInicio: item.fechaRaw || item.fechaInicio || '',
+                    montoInicial: Number(item.saldoPrestado ?? item.montoInicial ?? 0),
+                    saldoPrestado: Number(item.saldoPrestado ?? item.montoInicial ?? 0),
+                    montoTotal: Number(item.montoTotal ?? 0),
+                    numCuotas: Number(item.numCuotas ?? 1) || 1,
+                    cuotasPagadas: Number(item.cuotasPagadas ?? 0) || 0,
+                    interesMensual: Number(item.interes ?? item.interesMensual ?? 0),
+                    frecuencia: item.frecuencia || 'mensual',
+                    pagos: Array.isArray(item.pagos) ? item.pagos : []
+                });
+                if (isHistory) {
+                    base.fechaFin = item.fechaCancelRaw || item.fechaFin || '';
+                }
+                return base;
+            });
+        }
+
+        function persistAndSync() {
+            renderDashboard();
+            if (!window.cloudApi) {
+                showNotice('Sin conexión', 'No se pudo sincronizar con la nube.');
+                return;
+            }
+            window.cloudApi.sync(
+                toCloudPayload(loans, false),
+                toCloudPayload(historyRecords, true)
+            ).catch(function (err) {
+                console.error(err);
+                showNotice('Error al guardar', 'El cambio no llegó a la nube. Revisá tu conexión.');
+            });
+        }
+
+        function exitSessionView() {
+            closeCargarMenu();
+            closeProfitPopover();
+            closeHistPopover();
+            closeManualModal();
+            if (window.cloudApi && typeof window.cloudApi.logout === 'function') {
+                window.cloudApi.logout();
+            }
         }
 
         function showNotice(title, text) {
@@ -592,93 +671,10 @@
             document.getElementById('noticeBar').classList.add('hidden');
         }
 
-        function setLoadingVisible(visible) {
-            document.getElementById('loadingModal').classList.toggle('hidden', !visible);
-        }
-
-        function exitSessionView() {
-            closeCargarMenu();
-            closeProfitPopover();
-            closeManualModal();
-            if (window.cloudApi && typeof window.cloudApi.logout === 'function') {
-                window.cloudApi.logout();
-            }
-        }
-
-        // Called by Firebase module once both 'activos' and 'historial' snapshots are authorized
-        function setCloudData(remoteActive, remoteHistory) {
-            loans = Array.isArray(remoteActive) ? remoteActive.map(function (item) {
-                return {
-                    ...item,
-                    saldoPrestado: Number(item.saldoPrestado ?? item.montoInicial ?? 0),
-                    montoTotal: Number(item.montoTotal ?? 0),
-                    numCuotas: Number(item.numCuotas ?? 1),
-                    cuotasPagadas: Number(item.cuotasPagadas ?? 0),
-                    pagos: Array.isArray(item.pagos) ? item.pagos : []
-                };
-            }) : [];
-            historyRecords = Array.isArray(remoteHistory) ? remoteHistory.map(function (item) {
-                return {
-                    ...item,
-                    saldoPrestado: Number(item.saldoPrestado ?? item.montoInicial ?? 0),
-                    montoTotal: Number(item.montoTotal ?? 0),
-                    numCuotas: Number(item.numCuotas ?? 1),
-                    pagos: Array.isArray(item.pagos) ? item.pagos : []
-                };
-            }) : [];
-            renderDashboard();
-        }
-
-        function saveDatabase() {
-            renderDashboard();
-            if (!window.cloudApi || typeof window.cloudApi.sync !== 'function') {
-                showNotice('Sin conexión', 'No se pudo sincronizar con Firestore.');
-                return;
-            }
-            window.cloudApi.sync(loans, historyRecords).catch(function (err) {
-                console.error(err);
-                showNotice('Error de sincronización', err && err.code ? '(' + err.code + ') Revisá tu conexión.' : 'Revisá tu conexión e intentá nuevamente.');
-            });
-        }
-
-        // Due-date calculation (<= 3 days remaining or overdue triggers the 5px red dot)
-        function dueDateForInstallment(loan, idx) {
-            const parts = String(loan.fechaRaw || '').split('/').map(Number);
-            const d = parts[0], m = parts[1], y = parts[2];
-            if (!d || !m || !y) return null;
-            const n = idx + 1;
-            if (loan.frecuencia === 'semanal') return new Date(y, m - 1, d + 7 * n);
-            if (loan.frecuencia === 'quincenal') return new Date(y, m - 1, d + 15 * n);
-            const dt = new Date(y, m - 1 + n, 1);
-            const lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
-            dt.setDate(Math.min(d, lastDay));
-            return dt;
-        }
-
-        function daysUntilNextDue(loan) {
-            if ((loan.cuotasPagadas || 0) >= loan.numCuotas) return null;
-            const dt = dueDateForInstallment(loan, loan.cuotasPagadas || 0);
-            if (!dt) return null;
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            return Math.round((dt - today) / 86400000);
-        }
-
-        function duePriorityGroup(days) {
-            if (days === null) return 2;
-            if (days < 0) return 0;
-            return days <= 3 ? 1 : 2;
-        }
-
-        function dueAlertTitle(days) {
-            if (days < 0) return 'Cuota vencida hace ' + (-days) + ' día' + (days === -1 ? '' : 's');
-            if (days === 0) return 'La cuota vence hoy';
-            return 'La cuota vence en ' + days + ' día' + (days === 1 ? '' : 's');
-        }
-
         function toggleCargarMenu(e) {
             e.stopPropagation();
             closeProfitPopover();
+            closeHistPopover();
             document.getElementById('cargarMenu').classList.toggle('hidden');
         }
 
@@ -690,42 +686,44 @@
             document.getElementById('pagareFileInput').click();
         }
 
-        // Parses embedded PAGAREDATA base64 payload or PDF/OCR/text fields for Pagaré uploads
+        function showLoading(show) {
+            const modal = document.getElementById('loadingModal');
+            if (modal) modal.classList.toggle('hidden', !show);
+        }
+
         async function handlePagareFile(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
 
             try {
                 let extractedText = '';
-
                 if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
                     if (!window.pdfjsLib) {
-                        throw new Error('No se pudo iniciar el lector de PDF. Revisá tu conexión e intentá nuevamente.');
+                        throw new Error('No se pudo iniciar el lector de PDF.');
                     }
                     const arrayBuffer = await file.arrayBuffer();
                     const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                     const pageTexts = [];
-
                     for (let i = 1; i <= pdfDoc.numPages; i++) {
                         const page = await pdfDoc.getPage(i);
                         const content = await page.getTextContent();
-                        pageTexts.push(content.items.map(function (item) { return item.str; }).join(' '));
+                        pageTexts.push(content.items.map(function (it) { return it.str; }).join(' '));
                     }
                     extractedText = pageTexts.join('\n').trim();
 
                     if (extractedText.replace(/\s/g, '').length < 20 && window.Tesseract) {
-                        setLoadingVisible(true);
+                        showLoading(true);
                         const ocrPages = [];
                         const maxPages = Math.min(pdfDoc.numPages, 2);
-                        for (let p = 1; p <= maxPages; p++) {
-                            const page = await pdfDoc.getPage(p);
+                        for (let i = 1; i <= maxPages; i++) {
+                            const page = await pdfDoc.getPage(i);
                             const viewport = page.getViewport({ scale: 2 });
                             const canvas = document.createElement('canvas');
                             const ctx = canvas.getContext('2d');
                             canvas.width = viewport.width;
                             canvas.height = viewport.height;
                             await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-                            const res = await window.Tesseract.recognize(canvas, 'spa');
+                            const res = await Tesseract.recognize(canvas, 'spa');
                             ocrPages.push(res.data.text || '');
                             canvas.width = 0;
                             canvas.height = 0;
@@ -736,26 +734,21 @@
                     extractedText = await file.text();
                 }
 
-                if (!extractedText || !extractedText.trim()) {
-                    throw new Error('No se encontró texto legible en el archivo.');
-                }
-
-                const cleanText = extractedText.replace(/\s+/g, ' ').trim();
-
+                const cleanText = (extractedText || '').replace(/\s+/g, ' ').trim();
                 let embedded = null;
-                const markerMatch = cleanText.replace(/\s+/g, '').match(/PAGAREDATA::([A-Za-z0-9+\/=]+)::END/);
-                if (markerMatch) {
+                const mk = cleanText.replace(/\s+/g, '').match(/PAGAREDATA::([A-Za-z0-9+\/=]+)::END/);
+                if (mk) {
                     try {
-                        embedded = JSON.parse(decodeURIComponent(escape(atob(markerMatch[1]))));
-                    } catch (parseErr) {
+                        embedded = JSON.parse(decodeURIComponent(escape(atob(mk[1]))));
+                    } catch (e) {
                         embedded = null;
                     }
                 }
 
-                const findMatch = function (patterns, sourceText) {
-                    const target = sourceText || cleanText;
+                const findMatch = function (patterns, text) {
+                    const src = text || cleanText;
                     for (let i = 0; i < patterns.length; i++) {
-                        const m = target.match(patterns[i]);
+                        const m = src.match(patterns[i]);
                         if (m && m[1]) return m[1].trim();
                     }
                     return '';
@@ -763,23 +756,23 @@
 
                 const parseMoney = function (raw) {
                     if (!raw) return null;
-                    let cleaned = raw.replace(/[^\d.,]/g, '');
-                    if (cleaned.includes('.') && cleaned.includes(',')) {
-                        cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-                    } else if (cleaned.includes(',')) {
-                        cleaned = cleaned.replace(',', '.');
-                    } else if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
-                        cleaned = cleaned.replace(/\./g, '');
+                    let v = raw.replace(/[^\d.,]/g, '');
+                    if (v.includes('.') && v.includes(',')) {
+                        v = v.replace(/\./g, '').replace(',', '.');
+                    } else if (v.includes(',')) {
+                        v = v.replace(',', '.');
+                    } else if (/^\d{1,3}(\.\d{3})+$/.test(v)) {
+                        v = v.replace(/\./g, '');
                     }
-                    const num = Number(cleaned);
-                    return Number.isFinite(num) && num > 0 ? num : null;
+                    const n = Number(v);
+                    return Number.isFinite(n) && n > 0 ? n : null;
                 };
 
                 const solicBlock = (cleanText.match(/Datos del Solicitante(.{0,300})/i) || [])[1] || '';
-                let nombreRaw, dniRaw, telefonoRaw, montoRaw, cuotasRaw, interesRaw, fechaRaw, frecuenciaRaw;
+                let nombreRaw, montoRaw, cuotasRaw, interesRaw, fechaRaw, dniRaw, telefonoRaw, frecuenciaRaw;
 
                 if (embedded) {
-                    nombreRaw = embedded.nombre || '';
+                    nombreRaw = embedded.nombre;
                     dniRaw = String(embedded.dni || '');
                     telefonoRaw = String(embedded.telefono || embedded.celular || '');
                     montoRaw = String(embedded.montoInicial || '');
@@ -789,12 +782,10 @@
                     frecuenciaRaw = embedded.frecuencia || 'mensual';
                 } else {
                     nombreRaw = findMatch([/Nombre\s*:\s*(.+?)\s+(?:D\.?N\.?I\.?\s*:)/i], solicBlock) || findMatch([
-                        /(?:Nombre(?:\s+Completo)?|Deudor|Cliente|Titular|Sr\.?|Sra\.?)\s*[:\-]?\s*([A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+(?:\s+[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+){0,5})(?=\s+(?:D\.?N\.?I\.?|Documento|Monto|Capital|Pr[ée]stamo|Plazo|Inter[eé]s|Cuotas|Fecha|Domicilio)|[,;.]|$)/i
+                        /(?:Nombre(?:\s+Completo)?|Deudor|Cliente|Titular|Sr\.?|Sra\.?)\s*[:\-]?\s*([A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+(?:\s+[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+){0,5})/i
                     ]);
-                    dniRaw = findMatch([/D\.?\s*N\.?\s*I\.?\s*:\s*([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})/i], solicBlock) || findMatch([
-                        /(?:D\.?\s*N\.?\s*I\.?|Documento)[^\d]{0,15}([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})/i
-                    ]);
-                    telefonoRaw = findMatch([/(?:Tel[ée]fono|Celular|Cel\.?|Tel\.?)\s*[:\-]?\s*([+0-9][0-9\s()\-]{6,18})/i], solicBlock) || '';
+                    dniRaw = findMatch([/D\.?\s*N\.?\s*I\.?\s*:\s*([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})/i], solicBlock) || '';
+                    telefonoRaw = '';
                     montoRaw = findMatch([
                         /la\s+cantidad\s+de\s*\$\s*([0-9][0-9.,]*)/i,
                         /(?:Monto\s+(?:inicial|solicitado|prestado)?|Capital|Pr[ée]stamo)[^\d$]{0,20}\$?\s*([0-9][0-9.,]*)/i,
@@ -816,64 +807,43 @@
                 }
 
                 const nombre = nombreRaw ? nombreRaw.replace(/\s+/g, ' ').toUpperCase() : '';
-                const dni = dniRaw ? dniRaw.replace(/\./g, '') : '';
-                const telefono = telefonoRaw ? telefonoRaw.trim() : '';
-                const saldoPrestado = parseMoney(montoRaw);
+                const montoInicial = parseMoney(montoRaw);
                 const cuotasParsed = cuotasRaw ? parseInt(cuotasRaw, 10) : NaN;
                 const numCuotas = Number.isInteger(cuotasParsed) && cuotasParsed >= 1 && cuotasParsed <= 60 ? cuotasParsed : null;
                 const interesParsed = interesRaw ? Number(interesRaw.replace(',', '.')) : null;
-                const interesMensual = Number.isFinite(interesParsed) && interesParsed >= 0 ? interesParsed : 0;
-                const fechaFormateada = fechaRaw ? fechaRaw.replace(/[.-]/g, '/') : new Date().toLocaleDateString('es-AR');
+                const interesFinal = Number.isFinite(interesParsed) && interesParsed >= 0 ? interesParsed : 0;
+                const fechaInicio = fechaRaw ? fechaRaw.replace(/[.-]/g, '/') : new Date().toLocaleDateString('es-AR');
 
-                const missing = [];
-                if (!nombre) missing.push('nombre');
-                if (!dni) missing.push('DNI');
-                if (saldoPrestado === null) missing.push('monto');
-                if (!numCuotas) missing.push('cuotas');
-
-                if (missing.length) {
-                    throw new Error('No se identificaron con seguridad: ' + missing.join(', ') + '.');
+                if (!nombre || montoInicial === null || !numCuotas) {
+                    throw new Error('No se pudieron identificar nombre, monto o cuotas en el pagaré.');
                 }
 
-                const duplicate = loans.some(function (l) {
-                    return String(l.dni || '').replace(/\D/g, '') === dni.replace(/\D/g, '') &&
-                        Number(l.saldoPrestado ?? l.montoInicial) === saldoPrestado &&
-                        (l.fechaRaw || l.fechaInicio) === fechaFormateada;
-                });
-                if (duplicate) {
-                    throw new Error('Ya existe una ficha activa con el mismo DNI, monto y fecha.');
-                }
-
-                const montoTotal = Math.round(saldoPrestado * (1 + interesMensual / 100));
-
-                loans.unshift({
+                const montoTotal = Math.round(montoInicial * (1 + interesFinal / 100));
+                const newLoan = {
                     id: 'pag_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                    tipo: 'pagare',
                     nombre: nombre,
-                    dni: dni,
-                    telefono: telefono,
-                    fechaRaw: fechaFormateada,
-                    fechaInicio: fechaFormateada,
-                    saldoPrestado: saldoPrestado,
-                    montoInicial: saldoPrestado,
+                    dni: dniRaw ? dniRaw.replace(/\./g, '') : '',
+                    telefono: telefonoRaw,
+                    fechaRaw: fechaInicio,
+                    saldoPrestado: montoInicial,
                     montoTotal: montoTotal,
-                    interesMensual: interesMensual,
-                    interes: interesMensual,
+                    interes: interesFinal,
                     numCuotas: numCuotas,
                     cuotasPagadas: 0,
-                    frecuencia: frecuenciaRaw || 'mensual',
+                    frecuencia: frecuenciaRaw,
                     pagos: [],
                     dispositivo: embedded ? (embedded.dispositivo || '') : '',
                     fechaHoraFirma: embedded ? (embedded.fechaHora || '') : ''
-                });
+                };
 
-                saveDatabase();
+                loans.unshift(newLoan);
+                persistAndSync();
                 showNotice('Pagaré cargado', 'Se registró la ficha de ' + nombre + '.');
             } catch (err) {
                 console.error(err);
-                showNotice('No se pudo cargar el pagaré', err && err.message ? err.message : 'Verificá el archivo.');
+                showNotice('Pagaré', err.message || 'No se pudo procesar el archivo.');
             } finally {
-                setLoadingVisible(false);
+                showLoading(false);
                 event.target.value = '';
             }
         }
@@ -881,6 +851,7 @@
         function toggleProfitPopover(e) {
             e.stopPropagation();
             closeCargarMenu();
+            closeHistPopover();
             profitOpen = !profitOpen;
             renderProfitPopover();
         }
@@ -891,9 +862,26 @@
             renderProfitPopover();
         }
 
+        function toggleHistCardPopover(id, e) {
+            if (e) e.stopPropagation();
+            closeCargarMenu();
+            closeProfitPopover();
+            openHistId = (openHistId === id) ? null : id;
+            renderHistorialSection();
+            lucide.createIcons();
+        }
+
+        function closeHistPopover() {
+            if (!openHistId) return;
+            openHistId = null;
+            renderHistorialSection();
+            lucide.createIcons();
+        }
+
         document.addEventListener('click', function (e) {
             if (!e.target.closest('#cargarMenuWrap')) closeCargarMenu();
             if (!e.target.closest('#profitWrap')) closeProfitPopover();
+            if (!e.target.closest('[data-hist-card]')) closeHistPopover();
         });
 
         function updateThemeIcon() {
@@ -971,13 +959,10 @@
             editingLoanId = null;
             document.getElementById('modalHeading').textContent = 'Nuevo préstamo';
             document.getElementById('fNombre').value = '';
-            document.getElementById('fDni').value = '';
-            document.getElementById('fTelefono').value = '';
             document.getElementById('fMonto').value = '';
             document.getElementById('fInteres').value = '20';
             document.getElementById('fCuotas').value = '3';
             document.getElementById('fFrecuencia').value = 'mensual';
-            document.getElementById('fFrecuenciaWrap').classList.remove('hidden');
             const now = new Date();
             document.getElementById('fFecha').value =
                 now.getFullYear() + '-' +
@@ -995,18 +980,14 @@
             if (!item) return;
 
             editingLoanId = id;
-            const principal = Number(item.saldoPrestado ?? item.montoInicial) || 0;
             document.getElementById('modalHeading').textContent = 'Editar ficha';
             document.getElementById('fNombre').value = item.nombre || '';
-            document.getElementById('fDni').value = item.dni || '';
-            document.getElementById('fTelefono').value = item.telefono || '';
-            document.getElementById('fMonto').value = principal ? principal.toLocaleString('es-AR') : '';
-            document.getElementById('fInteres').value = item.interesMensual ?? item.interes ?? 0;
+            document.getElementById('fMonto').value = item.saldoPrestado ? Number(item.saldoPrestado).toLocaleString('es-AR') : '';
+            document.getElementById('fInteres').value = item.interes ?? 0;
             document.getElementById('fCuotas').value = item.numCuotas || 1;
             document.getElementById('fFrecuencia').value = item.frecuencia || 'mensual';
-            document.getElementById('fFrecuenciaWrap').classList.toggle('hidden', item.tipo !== 'manual');
 
-            const parts = String(item.fechaRaw || item.fechaInicio || '').split('/');
+            const parts = String(item.fechaRaw || '').split('/');
             if (parts.length === 3) {
                 document.getElementById('fFecha').value = parts[2] + '-' + parts[1].padStart(2, '0') + '-' + parts[0].padStart(2, '0');
             }
@@ -1028,8 +1009,6 @@
             };
 
             const nombre = document.getElementById('fNombre').value.trim();
-            const dni = document.getElementById('fDni').value.trim();
-            const telefono = document.getElementById('fTelefono').value.trim();
             const monto = getNumericMonto();
             const interesRaw = document.getElementById('fInteres').value;
             const interes = interesRaw === '' ? 0 : Number(interesRaw);
@@ -1051,33 +1030,23 @@
                 const existing = loans.find(function (l) { return l.id === editingLoanId; });
                 if (existing) {
                     existing.nombre = nombre;
-                    existing.dni = dni;
-                    existing.telefono = telefono;
                     existing.saldoPrestado = monto;
-                    existing.montoInicial = monto;
-                    existing.interesMensual = interes;
                     existing.interes = interes;
                     existing.montoTotal = totalCalculado;
                     existing.numCuotas = cuotas;
-                    if (existing.tipo === 'manual') existing.frecuencia = frecuencia;
-                    const nextPaid = Math.min(Number(existing.cuotasPagadas) || 0, cuotas);
-                    setPaidInstallments(existing, nextPaid);
+                    existing.frecuencia = frecuencia;
+                    const nuevoPagadas = Math.min(existing.cuotasPagadas || 0, cuotas);
+                    setCuotasPagadasConRegistro(existing, nuevoPagadas);
                     existing.fechaRaw = fechaFormateada;
-                    existing.fechaInicio = fechaFormateada;
                 }
             } else {
                 loans.unshift({
                     id: 'man_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                     tipo: 'manual',
                     nombre: nombre,
-                    dni: dni,
-                    telefono: telefono,
                     fechaRaw: fechaFormateada,
-                    fechaInicio: fechaFormateada,
                     saldoPrestado: monto,
-                    montoInicial: monto,
                     montoTotal: totalCalculado,
-                    interesMensual: interes,
                     interes: interes,
                     numCuotas: cuotas,
                     cuotasPagadas: 0,
@@ -1087,7 +1056,7 @@
             }
 
             closeManualModal();
-            saveDatabase();
+            persistAndSync();
         }
 
         function toggleExpandCard(id) {
@@ -1097,16 +1066,13 @@
         }
 
         function getCuotaValor(loan) {
-            return Math.round((Number(loan.montoTotal) || 0) / (Number(loan.numCuotas) || 1));
+            return Math.round(loan.montoTotal / (loan.numCuotas || 1));
         }
 
         function getSaldoRestante(loan) {
-            const total = Number(loan.montoTotal) || 0;
-            const paid = Number(loan.cuotasPagadas) || 0;
-            return Math.max(0, total - (paid * getCuotaValor(loan)));
+            return Math.max(0, loan.montoTotal - ((loan.cuotasPagadas || 0) * getCuotaValor(loan)));
         }
 
-        // Marks/unmarks installments in place without auto-moving or auto-archiving to Historial
         function toggleCuota(loanId, idx, ev) {
             ev.stopPropagation();
             const loan = loans.find(function (l) { return l.id === loanId; });
@@ -1114,26 +1080,24 @@
 
             const prevPaid = Number(loan.cuotasPagadas) || 0;
             const nextPaid = idx < prevPaid ? idx : idx + 1;
-            setPaidInstallments(loan, nextPaid);
-            saveDatabase();
+            setCuotasPagadasConRegistro(loan, nextPaid);
+
+            persistAndSync();
         }
 
-        // Moves loan to Historial ONLY when "Finalizar" is explicitly clicked
         function finalizeLoanToHistory(loanId, ev) {
             ev.stopPropagation();
             const idx = loans.findIndex(function (l) { return l.id === loanId; });
             if (idx === -1) return;
 
             const loan = loans[idx];
-            if ((Number(loan.cuotasPagadas) || 0) < (Number(loan.numCuotas) || 1)) return;
+            if ((loan.cuotasPagadas || 0) < (loan.numCuotas || 1)) return;
 
             const now = new Date();
             const fechaFin =
                 String(now.getDate()).padStart(2, '0') + '/' +
                 String(now.getMonth() + 1).padStart(2, '0') + '/' +
                 now.getFullYear();
-
-            const principal = Number(loan.saldoPrestado ?? loan.montoInicial) || 0;
 
             loans.splice(idx, 1);
             expandedIds.delete(loanId);
@@ -1142,19 +1106,18 @@
                 nombre: loan.nombre,
                 dni: loan.dni || '',
                 telefono: loan.telefono || '',
-                fechaRaw: loan.fechaRaw || loan.fechaInicio || '',
-                fechaInicio: loan.fechaRaw || loan.fechaInicio || '',
+                fechaRaw: loan.fechaRaw,
                 fechaCancelRaw: fechaFin,
-                fechaFin: fechaFin,
                 cancelOrder: Date.now(),
-                saldoPrestado: principal,
-                montoInicial: principal,
-                montoTotal: Number(loan.montoTotal) || 0,
-                numCuotas: Number(loan.numCuotas) || 1,
-                pagos: Array.isArray(loan.pagos) ? loan.pagos : []
+                saldoPrestado: loan.saldoPrestado,
+                montoTotal: loan.montoTotal,
+                interes: loan.interes || 0,
+                numCuotas: loan.numCuotas,
+                cuotasPagadas: loan.cuotasPagadas,
+                pagos: loan.pagos || []
             });
 
-            saveDatabase();
+            persistAndSync();
         }
 
         function restoreHistoryLoan(historyId, ev) {
@@ -1164,57 +1127,50 @@
 
             const rec = historyRecords[idx];
             historyRecords.splice(idx, 1);
-            const principal = Number(rec.saldoPrestado ?? rec.montoInicial) || 0;
-            const total = Number(rec.montoTotal) || principal;
-            const numCuotas = Number(rec.numCuotas) || 1;
-            const fechaStr = rec.fechaRaw || rec.fechaInicio || '';
+            if (openHistId === historyId) openHistId = null;
 
             loans.unshift({
                 id: rec.id,
-                tipo: 'manual',
                 nombre: rec.nombre,
                 dni: rec.dni || '',
                 telefono: rec.telefono || '',
-                fechaRaw: fechaStr,
-                fechaInicio: fechaStr,
-                saldoPrestado: principal,
-                montoInicial: principal,
-                montoTotal: total,
-                interesMensual: principal > 0 ? Math.max(0, Math.round(((total - principal) / principal) * 100)) : 0,
-                interes: principal > 0 ? Math.max(0, Math.round(((total - principal) / principal) * 100)) : 0,
-                numCuotas: numCuotas,
+                fechaRaw: rec.fechaRaw,
+                saldoPrestado: rec.saldoPrestado,
+                montoTotal: rec.montoTotal,
+                interes: rec.interes ?? 20,
+                numCuotas: rec.numCuotas || 3,
                 cuotasPagadas: 0,
-                frecuencia: 'mensual',
+                frecuencia: rec.frecuencia || 'mensual',
                 pagos: []
             });
 
-            saveDatabase();
+            persistAndSync();
             showNotice('Restaurado', rec.nombre + ' volvió a Seguimiento.');
         }
 
         function deleteHistoryRecord(historyId, ev) {
             if (ev) ev.stopPropagation();
             historyRecords = historyRecords.filter(function (h) { return h.id !== historyId; });
-            saveDatabase();
+            if (openHistId === historyId) openHistId = null;
+            persistAndSync();
         }
 
         function deleteLoanCard(loanId, ev) {
             ev.stopPropagation();
             loans = loans.filter(function (l) { return l.id !== loanId; });
             expandedIds.delete(loanId);
-            saveDatabase();
+            persistAndSync();
         }
 
-        // Expanded card displays ONLY "Saldo Prestado" and "Saldo Restante" plus interactive installments
+        // Vista expandida: Interés arriba + Saldo Prestado y Saldo Restante + cuotas
         function renderExpandedDetails(loan) {
             const cuotaVal = getCuotaValor(loan);
-            const principal = Number(loan.saldoPrestado ?? loan.montoInicial) || 0;
             const restante = getSaldoRestante(loan);
-            const paidCount = Number(loan.cuotasPagadas) || 0;
+            const interesVal = Number(loan.interes ?? loan.interesMensual ?? 0);
 
             let cuotasButtons = '';
             for (let i = 0; i < loan.numCuotas; i++) {
-                const paid = i < paidCount;
+                const paid = i < loan.cuotasPagadas;
                 cuotasButtons += `
                     <button
                         type="button"
@@ -1234,10 +1190,15 @@
 
             return `
                 <div class="pt-2.5 mt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5" onclick="event.stopPropagation()">
+                    <div class="flex items-center justify-between text-[11px] px-0.5">
+                        <span class="soft-muted text-slate-500">Interés pactado</span>
+                        <span class="font-bold text-bordo-700 dark:text-rose-400 tabular-nums">${interesVal}%</span>
+                    </div>
+
                     <div class="grid grid-cols-2 gap-2 soft-inset bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center">
                         <div>
                             <span class="block text-[10px] soft-muted text-slate-400">Saldo Prestado</span>
-                            <strong class="text-xs font-bold soft-heading tabular-nums">${fmtMoney(principal)}</strong>
+                            <strong class="text-xs font-bold soft-heading tabular-nums">${fmtMoney(loan.saldoPrestado)}</strong>
                         </div>
                         <div>
                             <span class="block text-[10px] soft-muted text-slate-400">Saldo Restante</span>
@@ -1252,13 +1213,14 @@
             `;
         }
 
-        // Front of card: client name, 5px solo-red indicator, DD/MM/YY date on left;
-        // slightly scaled Finalizar button (when all installments are paid) + floating edit & trash icons at matched low opacity on right.
+        // Frente de ficha: nombre + interés + foquito rojo (<= 3 días o vencido) + fecha DD/MM/YY;
+        // botón Finalizar (si está pago) + lápiz y papelera flotantes de baja opacidad.
         function renderLoanCard(loan) {
             const isExpanded = expandedIds.has(loan.id);
-            const allPaid = (Number(loan.cuotasPagadas) || 0) >= (Number(loan.numCuotas) || 1);
-            const daysLeft = daysUntilNextDue(loan);
+            const allPaid = (loan.cuotasPagadas || 0) >= (loan.numCuotas || 1);
+            const daysLeft = daysToNextDue(loan);
             const showRedDot = !allPaid && daysLeft !== null && daysLeft <= 3;
+            const interesVal = Number(loan.interes ?? loan.interesMensual ?? 0);
 
             const cardCls = allPaid
                 ? 'soft-surface bg-white border border-emerald-400/80 dark:border-emerald-600/70 ring-1 ring-emerald-500/20 rounded-2xl p-3.5 shadow-sm'
@@ -1273,10 +1235,13 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5">
                                 <span class="font-bold text-sm soft-heading truncate">${escHtml(loan.nombre)}</span>
-                                ${showRedDot ? `<span class="dot-5px" title="${escHtml(dueAlertTitle(daysLeft))}"></span>` : ''}
+                                <span class="text-[10px] font-bold text-bordo-700 dark:text-rose-400 bg-bordo-700/10 dark:bg-rose-500/15 px-1.5 py-0.5 rounded tabular-nums shrink-0">
+                                    Int: ${interesVal}%
+                                </span>
+                                ${showRedDot ? `<span class="dot-5px" title="${escHtml(dueTitle(daysLeft))}"></span>` : ''}
                             </div>
                             <span class="text-xs soft-muted text-slate-500 tabular-nums block mt-0.5 truncate">
-                                ${escHtml(toCompactDate(loan.fechaRaw || loan.fechaInicio || ''))}
+                                ${escHtml(toCompactDate(loan.fechaRaw))}
                             </span>
                         </div>
 
@@ -1328,24 +1293,21 @@
                 `;
                 return;
             }
-
-            const tsOf = function (item) {
-                return Number((String(item.id || '').match(/_(\d{10,})/) || [])[1]) || 0;
+            const tsOf = function (c) {
+                const m = String(c.id).match(/_(\d{10,})/);
+                return m ? Number(m[1]) : 0;
             };
-
-            const sorted = [...loans].sort(function (a, b) {
-                const da = daysUntilNextDue(a);
-                const db = daysUntilNextDue(b);
-                const ga = duePriorityGroup(da);
-                const gb = duePriorityGroup(db);
+            const ordered = [...loans].sort(function (a, b) {
+                const da = daysToNextDue(a), db = daysToNextDue(b);
+                const ga = dueGroup(da), gb = dueGroup(db);
                 if (ga !== gb) return ga - gb;
                 if (ga < 2) return da - db;
                 return tsOf(b) - tsOf(a);
             });
-
-            container.innerHTML = sorted.map(renderLoanCard).join('');
+            container.innerHTML = ordered.map(renderLoanCard).join('');
         }
 
+        // Historial: solo fechas (sin 'fin') y tooltip al apretar con Prestado, Devuelto y Ganancia
         function renderHistorialSection() {
             const container = document.getElementById('historialCards');
             if (historyRecords.length === 0) {
@@ -1358,40 +1320,80 @@
             }
 
             container.innerHTML = historyRecords.map(function (rec) {
-                const startDate = rec.fechaRaw || rec.fechaInicio || '';
-                const endDate = rec.fechaCancelRaw || rec.fechaFin || '';
+                const isOpen = openHistId === rec.id;
+                const prestado = Number(rec.saldoPrestado) || 0;
+                const devuelto = Number(rec.montoTotal) || 0;
+                const ganancia = Math.max(0, devuelto - prestado);
+                const hasDni = rec.dni && String(rec.dni).trim() !== '';
+                const hasTel = rec.telefono && String(rec.telefono).trim() !== '';
+
                 return `
-                    <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <p class="font-bold text-xs soft-heading truncate">${escHtml(rec.nombre)}</p>
-                            <p class="text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
-                                ${escHtml(toCompactDate(startDate))}${endDate ? ' • Fin: ' + escHtml(toCompactDate(endDate)) : ''}
-                            </p>
+                    <div
+                        data-hist-card="1"
+                        onclick="toggleHistCardPopover('${rec.id}', event)"
+                        class="relative soft-surface bg-white border border-slate-200/90 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-3.5 shadow-sm cursor-pointer transition select-none"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="font-bold text-xs soft-heading truncate">${escHtml(rec.nombre)}</p>
+                                    <i data-lucide="info" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                                </div>
+                                <p class="text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
+                                    ${escHtml(toCompactDate(rec.fechaRaw))} • ${escHtml(toCompactDate(rec.fechaCancelRaw))}
+                                </p>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                    ${fmtMoney(devuelto)}
+                                </span>
+                                <button
+                                    type="button"
+                                    onclick="restoreHistoryLoan('${rec.id}', event)"
+                                    title="Mover a Seguimiento"
+                                    aria-label="Mover a Seguimiento"
+                                    class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5"
+                                >
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="deleteHistoryRecord('${rec.id}', event)"
+                                    title="Eliminar del historial"
+                                    aria-label="Eliminar del historial"
+                                    class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5"
+                                >
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                                ${fmtMoney(rec.montoTotal)}
-                            </span>
-                            <button
-                                type="button"
-                                onclick="restoreHistoryLoan('${rec.id}', event)"
-                                title="Mover a Seguimiento"
-                                aria-label="Mover a Seguimiento"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5"
+                        ${isOpen ? `
+                            <div
+                                onclick="event.stopPropagation()"
+                                class="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 soft-inset bg-slate-50 rounded-xl p-2.5 space-y-1.5 text-xs"
                             >
-                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                            <button
-                                type="button"
-                                onclick="deleteHistoryRecord('${rec.id}', event)"
-                                title="Eliminar del historial"
-                                aria-label="Eliminar del historial"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5"
-                            >
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                        </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] soft-muted text-slate-500">Prestado</span>
+                                    <span class="font-semibold soft-heading tabular-nums">${prestado > 0 ? fmtMoney(prestado) : '—'}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] soft-muted text-slate-500">Devuelto</span>
+                                    <span class="font-semibold soft-heading tabular-nums">${fmtMoney(devuelto)}</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800">
+                                    <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Ganancia</span>
+                                    <span class="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">+${fmtMoney(ganancia)}</span>
+                                </div>
+                                ${(hasDni || hasTel) ? `
+                                    <div class="pt-1 border-t border-slate-200/60 dark:border-slate-800 text-[10px] soft-muted text-slate-400 flex items-center justify-between">
+                                        <span>${hasDni ? 'DNI: ' + escHtml(rec.dni) : ''}</span>
+                                        <span>${hasTel ? 'Tel: ' + escHtml(rec.telefono) : ''}</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        ` : ''}
                     </div>
                 `;
             }).join('');
@@ -1405,24 +1407,24 @@
             if (arrow) arrow.style.transform = profitOpen ? 'rotate(180deg)' : 'rotate(0deg)';
             if (trigger) trigger.setAttribute('aria-expanded', profitOpen ? 'true' : 'false');
 
-            const map = computeMonthlyEarningsMap();
-            const now = new Date();
-            const curKey = currentYmKey(now);
-            const curEntry = map[curKey] || { g: 0, n: 0 };
-            const priorKeys = Object.keys(map).filter(function (k) { return k !== curKey; }).sort().reverse();
+            const map = computeMonthlyMap();
+            const curKey = ymKey();
+            const nowData = map[curKey] || { g: 0, n: 0 };
+            const prevKeys = Object.keys(map).filter(function (k) { return k !== curKey; }).sort().reverse();
 
             const rows = [
                 {
-                    mes: MONTHS_ES[now.getMonth()] + ' ' + now.getFullYear() + ' (Actual)',
-                    ganancia: curEntry.g,
-                    cuotas: curEntry.n
+                    mes: MONTHS_ES[new Date().getMonth()] + ' ' + new Date().getFullYear() + ' (Actual)',
+                    ganancia: nowData.g,
+                    cuotas: nowData.n
                 },
-                ...priorKeys.map(function (k) {
-                    const [y, m] = k.split('-').map(Number);
+                ...prevKeys.map(function (k) {
+                    const parts = k.split('-').map(Number);
+                    const r = map[k];
                     return {
-                        mes: (MONTHS_ES[(m || 1) - 1] || '') + ' ' + (y || ''),
-                        ganancia: map[k].g,
-                        cuotas: map[k].n
+                        mes: (MONTHS_ES[(parts[1] || 1) - 1] || '') + ' ' + (parts[0] || ''),
+                        ganancia: r.g,
+                        cuotas: r.n
                     };
                 })
             ];
@@ -1447,17 +1449,17 @@
                 return sum + getSaldoRestante(item);
             }, 0);
             const remainingCuotas = loans.reduce(function (sum, item) {
-                return sum + Math.max(0, (Number(item.numCuotas) || 0) - (Number(item.cuotasPagadas) || 0));
+                return sum + Math.max(0, (item.numCuotas || 0) - (item.cuotasPagadas || 0));
             }, 0);
 
-            const map = computeMonthlyEarningsMap();
-            const curEntry = map[currentYmKey()] || { g: 0, n: 0 };
+            const map = computeMonthlyMap();
+            const nowData = map[ymKey()] || { g: 0, n: 0 };
 
             document.getElementById('statPending').textContent = fmtMoney(pendingSum);
             document.getElementById('statPendingSub').textContent = remainingCuotas + ' cuota' + (remainingCuotas === 1 ? '' : 's') + ' pendiente' + (remainingCuotas === 1 ? '' : 's');
             document.getElementById('statProfitMonth').textContent = 'Ganancia de ' + MONTHS_ES[new Date().getMonth()].toLowerCase();
-            document.getElementById('statProfitAmount').textContent = fmtMoney(curEntry.g);
-            document.getElementById('statProfitCuotas').textContent = curEntry.n + ' cuota' + (curEntry.n === 1 ? '' : 's') + ' cobrada' + (curEntry.n === 1 ? '' : 's');
+            document.getElementById('statProfitAmount').textContent = fmtMoney(nowData.g);
+            document.getElementById('statProfitCuotas').textContent = nowData.n + ' cuota' + (nowData.n === 1 ? '' : 's') + ' cobrada' + (nowData.n === 1 ? '' : 's');
 
             document.getElementById('pillActivos').textContent = String(loans.length);
             document.getElementById('pillFinalizados').textContent = String(historyRecords.length);
@@ -1479,9 +1481,7 @@
         window.addEventListener('DOMContentLoaded', function () {
             renderDashboard();
         });
-        window.matchMedia('(min-width: 768px)').addEventListener('change', function () {
-            renderDashboard();
-        });
+        setInterval(function () { renderDashboard(); }, 30 * 60 * 1000);
         setTimeout(function () {
             if (!window.cloudApi) {
                 const m = document.getElementById('loginMsg');
@@ -1490,25 +1490,10 @@
         }, 10000);
     </script>
 
-    <!-- Firebase / Firestore Cloud Sync Module ('fichaseguimiento', collections 'activos' and 'historial') -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-        import {
-            getAuth,
-            GoogleAuthProvider,
-            signInWithPopup,
-            signInWithRedirect,
-            getRedirectResult,
-            onAuthStateChanged,
-            signOut
-        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-        import {
-            getFirestore,
-            collection,
-            onSnapshot,
-            doc,
-            writeBatch
-        } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAZn5e6jrwGfNtk0ov8HKyQ736OIzf5OHI",
@@ -1537,63 +1522,35 @@
 
         const remote = { activos: new Map(), historial: new Map() };
         const lists = { activos: [], historial: [] };
-        const ready = { activos: false, historial: false };
         let unsubs = [];
 
-        const stable = function (v) {
+        const stable = (v) => {
             if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
-            if (v && typeof v === 'object') {
-                return '{' + Object.keys(v).sort().map(function (k) {
-                    return JSON.stringify(k) + ':' + stable(v[k]);
-                }).join(',') + '}';
-            }
+            if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
             return JSON.stringify(v === undefined ? null : v);
         };
-
-        const tsOf = function (c) {
-            return Number((String(c.id || '').match(/_(\d{10,})/) || [])[1]) || 0;
-        };
+        const tsOf = (c) => Number((String(c.id).match(/_(\d{10,})/) || [])[1]) || 0;
 
         function showLogin(msg, showBtn) {
             document.body.classList.remove('cloud-ok');
             loginScreen.classList.remove('hidden');
             loginMsg.textContent = msg;
             loginBtn.classList.toggle('hidden', !showBtn);
-            if (window.lucide) window.lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         function pushToUi() {
-            const activeSorted = [...lists.activos].sort(function (x, y) {
-                return tsOf(x) - tsOf(y);
-            });
-            const historySorted = [...lists.historial].sort(function (x, y) {
-                return (y.cancelOrder || tsOf(y)) - (x.cancelOrder || tsOf(x));
-            });
-            window.setCloudData(activeSorted, historySorted);
+            const a = [...lists.activos].sort((x, y) => tsOf(x) - tsOf(y));
+            const h = [...lists.historial].sort((x, y) => (y.cancelOrder || tsOf(y)) - (x.cancelOrder || tsOf(x)));
+            window.setCloudData(a, h);
         }
 
-        function stopListening() {
-            unsubs.forEach(function (u) {
-                try { u(); } catch (e) {}
-            });
-            unsubs = [];
-        }
+        const ready = { activos: false, historial: false };
 
-        function clearCloudState() {
-            document.body.classList.remove('cloud-ok');
-            remote.activos = new Map();
-            remote.historial = new Map();
-            lists.activos = [];
-            lists.historial = [];
-            ready.activos = false;
-            ready.historial = false;
-            window.setCloudData([], []);
-        }
-
-        function listenCollection(name) {
-            return onSnapshot(collection(db, name), function (snap) {
+        function listen(name) {
+            return onSnapshot(collection(db, name), (snap) => {
                 remote[name] = new Map();
-                lists[name] = snap.docs.map(function (d) {
+                lists[name] = snap.docs.map(d => {
                     const data = d.data();
                     remote[name].set(d.id, stable(data));
                     return data;
@@ -1604,41 +1561,47 @@
                     document.body.classList.add('cloud-ok');
                     loginScreen.classList.add('hidden');
                 }
-            }, async function (err) {
+            }, async (err) => {
                 console.error(err);
                 stopListening();
                 const mail = auth.currentUser && auth.currentUser.email ? auth.currentUser.email : 'esta cuenta';
                 try { await signOut(auth); } catch (e) {}
-                clearCloudState();
+                clearData();
                 showLogin('La cuenta ' + mail + ' no tiene permiso para ver estos datos.', true);
             });
+        }
+
+        function stopListening() { unsubs.forEach(u => u()); unsubs = []; }
+
+        function clearData() {
+            document.body.classList.remove('cloud-ok');
+            remote.activos = new Map(); remote.historial = new Map();
+            lists.activos = []; lists.historial = [];
+            window.setCloudData([], []);
         }
 
         async function sync(active, history) {
             const batch = writeBatch(db);
             let ops = 0;
-            [['activos', active], ['historial', history]].forEach(function ([name, list]) {
-                const activeIds = new Set();
-                list.forEach(function (item) {
+            [['activos', active], ['historial', history]].forEach(([name, list]) => {
+                const ids = new Set();
+                list.forEach(item => {
                     const id = String(item.id);
-                    activeIds.add(id);
+                    ids.add(id);
                     const clean = JSON.parse(JSON.stringify(item));
                     if (remote[name].get(id) !== stable(clean)) {
                         batch.set(doc(db, name, id), clean);
                         ops++;
                     }
                 });
-                remote[name].forEach(function (_, id) {
-                    if (!activeIds.has(id)) {
-                        batch.delete(doc(db, name, id));
-                        ops++;
-                    }
+                remote[name].forEach((_, id) => {
+                    if (!ids.has(id)) { batch.delete(doc(db, name, id)); ops++; }
                 });
             });
             if (ops > 0) await batch.commit();
         }
 
-        getRedirectResult(auth).catch(function (e) {
+        getRedirectResult(auth).catch((e) => {
             console.error(e);
             showLogin('No se pudo completar el inicio de sesión (' + (e && e.code ? e.code : 'error') + '). Intentá nuevamente.', true);
         });
@@ -1663,20 +1626,18 @@
 
         async function logout() {
             stopListening();
-            clearCloudState();
+            clearData();
             showLogin('Sesión cerrada.', true);
-            try { await signOut(auth); } catch (e) {}
+            await signOut(auth);
         }
 
-        onAuthStateChanged(auth, function (user) {
+        onAuthStateChanged(auth, async (user) => {
             stopListening();
-            clearCloudState();
-            if (!user) {
-                showLogin('Iniciá sesión con tu cuenta de Google autorizada.', true);
-                return;
-            }
+            clearData();
+            ready.activos = false; ready.historial = false;
+            if (!user) { showLogin('Iniciá sesión con tu cuenta de Google autorizada.', true); return; }
             showLogin('Verificando acceso…', false);
-            unsubs = [listenCollection('activos'), listenCollection('historial')];
+            unsubs = [listen('activos'), listen('historial')];
         });
 
         window.cloudApi = { login, logout, sync };
