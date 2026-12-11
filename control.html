@@ -226,18 +226,18 @@
     </div>
 
     <!-- Main Mobile Container -->
-    <div class="max-w-md mx-auto px-3 pt-3">
+    <div class="max-w-md mx-auto px-3 pt-20">
 
-        <!-- Sticky Top Header with Slightly Smaller Lighter-Weight '+' Cargar Menu & Theme Switcher -->
-        <header class="bg-navy-950 text-white rounded-2xl border border-slate-800/80 sticky top-2 z-30 shadow-md mb-3.5">
-            <div class="px-3 h-14 flex items-center justify-between gap-2">
+        <!-- Solid, Opaque, Immovable Top Header Bar -->
+        <header id="topBar" class="fixed top-0 left-0 right-0 z-40 w-full bg-[#ffffff] dark:bg-[#0a0f1d] text-[#0f172a] dark:text-[#f1f5f9] border-b border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="max-w-md mx-auto px-3 h-14 flex items-center justify-between gap-2 bg-[#ffffff] dark:bg-[#0a0f1d]">
                 <div class="flex items-center gap-2 min-w-0">
                     <div class="bg-bordo-700 text-white w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
                         <i data-lucide="wallet" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
                         <h1 class="font-bold text-sm tracking-tight truncate">Cobranzas</h1>
-                        <p class="text-[10px] text-slate-400 truncate">Seguimiento y control</p>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Seguimiento y control</p>
                     </div>
                 </div>
 
@@ -247,7 +247,7 @@
                         <button
                             type="button"
                             onclick="toggleCargarMenu(event)"
-                            class="bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-9 px-3 rounded-xl transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap"
+                            class="bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-8 px-2.5 rounded-xl transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap"
                         >
                             <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[1.75] shrink-0"></i>
                             <span class="leading-none">Cargar</span>
@@ -255,7 +255,7 @@
 
                         <div
                             id="cargarMenu"
-                            class="hidden absolute right-0 top-full mt-2 w-40 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50"
+                            class="hidden absolute right-0 top-full mt-2 w-40 bg-[#ffffff] dark:bg-[#111a2e] text-slate-800 dark:text-slate-100 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden z-50"
                         >
                             <button
                                 type="button"
@@ -278,26 +278,27 @@
 
                     <input type="file" id="pagareFileInput" accept=".txt,.json,.csv,.pdf" class="hidden" onchange="handlePagareFile(event)">
 
-                    <!-- Reset Demo Data Button -->
-                    <button
-                        type="button"
-                        onclick="resetStoredData()"
-                        title="Restaurar datos iniciales"
-                        aria-label="Restaurar datos iniciales"
-                        class="bg-navy-800 hover:bg-slate-700 text-slate-200 h-9 w-9 rounded-xl transition inline-flex items-center justify-center shrink-0"
-                    >
-                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    </button>
-
                     <!-- Theme Switcher Button -->
                     <button
                         type="button"
                         id="themeBtn"
                         onclick="toggleTheme()"
                         aria-label="Cambiar tema claro u oscuro"
-                        class="bg-navy-800 hover:bg-slate-700 text-slate-200 h-9 w-9 rounded-xl transition inline-flex items-center justify-center shrink-0"
+                        class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 w-8 rounded-xl transition inline-flex items-center justify-center shrink-0"
                     >
                         <i data-lucide="sun" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Exit / Lock Session Button -->
+                    <button
+                        type="button"
+                        onclick="exitSessionView()"
+                        title="Salir"
+                        aria-label="Salir"
+                        class="bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 h-8 px-2.5 rounded-xl text-[11px] font-semibold transition inline-flex items-center justify-center gap-1 shrink-0"
+                    >
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                        <span>Salir</span>
                     </button>
                 </div>
             </div>
@@ -417,73 +418,22 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'control_html_state_v1';
+        const STORAGE_KEY = 'control_html_clean_v2';
         const MONTHS_ES = [
             'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
         ];
 
-        // Clean sample loans containing ONLY client name and loan amounts (no DNI, no phone, no extra badges)
-        const SEED_LOANS = [
-            {
-                id: 'loan_1',
-                nombre: 'Valeria Córdoba',
-                fechaRaw: '02/12/2026',
-                saldoPrestado: 250000,
-                montoTotal: 300000,
-                interes: 20,
-                numCuotas: 4,
-                cuotasPagadas: 2,
-                alertaRoja: true
-            },
-            {
-                id: 'loan_2',
-                nombre: 'Martín Aguirre',
-                fechaRaw: '18/11/2026',
-                saldoPrestado: 420000,
-                montoTotal: 504000,
-                interes: 20,
-                numCuotas: 3,
-                cuotasPagadas: 1,
-                alertaRoja: true
-            },
-            {
-                id: 'loan_3',
-                nombre: 'Luciana Paz',
-                fechaRaw: '10/09/2026',
-                saldoPrestado: 180000,
-                montoTotal: 216000,
-                interes: 20,
-                numCuotas: 3,
-                cuotasPagadas: 2,
-                alertaRoja: false
-            },
-            {
-                id: 'loan_4',
-                nombre: 'Tomás Herrera',
-                fechaRaw: '05/12/2026',
-                saldoPrestado: 600000,
-                montoTotal: 720000,
-                interes: 20,
-                numCuotas: 4,
-                cuotasPagadas: 1,
-                alertaRoja: false
-            }
-        ];
-
-        const PRIOR_MONTHS = [
-            { mes: 'Noviembre 2026', ganancia: 148000, cuotas: 6 },
-            { mes: 'Octubre 2026', ganancia: 119500, cuotas: 5 }
-        ];
+        const PRIOR_MONTHS = [];
 
         let loans = [];
         let historyRecords = [];
-        let expandedIds = new Set(['loan_3']);
+        let expandedIds = new Set();
         let activeTab = 'seguimiento';
         let profitOpen = false;
         let editingLoanId = null;
-        let currentMonthProfit = 94500;
-        let currentMonthCuotas = 4;
+        let currentMonthProfit = 0;
+        let currentMonthCuotas = 0;
 
         function fmtMoney(amount) {
             return '$' + Math.round(Number(amount) || 0).toLocaleString('es-AR');
@@ -500,12 +450,6 @@
             const parts = String(ddmmyyyy || '').split('/');
             if (parts.length !== 3) return ddmmyyyy;
             return parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0') + '/' + parts[2].slice(-2);
-        }
-
-        function cloneSeedLoans() {
-            return SEED_LOANS.map(function (item) {
-                return Object.assign({}, item);
-            });
         }
 
         function persistState() {
@@ -535,26 +479,17 @@
                 }
             } catch (err) {}
 
-            loans = cloneSeedLoans();
+            loans = [];
             historyRecords = [];
-            currentMonthProfit = 94500;
-            currentMonthCuotas = 4;
-            persistState();
+            currentMonthProfit = 0;
+            currentMonthCuotas = 0;
         }
 
-        function resetStoredData() {
-            try {
-                localStorage.removeItem(STORAGE_KEY);
-            } catch (err) {}
-            loans = cloneSeedLoans();
-            historyRecords = [];
-            expandedIds = new Set(['loan_3']);
-            activeTab = 'seguimiento';
-            currentMonthProfit = 94500;
-            currentMonthCuotas = 4;
-            persistState();
-            renderDashboard();
-            showNotice('Restaurado', 'Se cargaron nuevamente las fichas de ejemplo.');
+        function exitSessionView() {
+            closeCargarMenu();
+            closeProfitPopover();
+            closeManualModal();
+            showNotice('Sesión', 'Panel listo y guardado en este dispositivo.');
         }
 
         function showNotice(title, text) {
@@ -1006,9 +941,9 @@
             const container = document.getElementById('seguimientoCards');
             if (loans.length === 0) {
                 container.innerHTML = `
-                    <div class="soft-surface bg-white border border-dashed border-slate-300/80 dark:border-slate-700 rounded-2xl p-6 text-center space-y-1.5">
+                    <div class="soft-surface bg-white border border-dashed border-slate-300/80 dark:border-slate-700 rounded-2xl p-6 text-center space-y-2">
                         <p class="text-xs font-bold soft-heading">No hay préstamos en Seguimiento</p>
-                        <p class="text-[11px] soft-muted text-slate-500">Usá el botón <strong>+ Cargar</strong> para agregar un préstamo.</p>
+                        <p class="text-[11px] soft-muted text-slate-500">Tocá <strong>+ Cargar</strong> arriba para registrar un cliente de forma Manual o por Pagaré.</p>
                     </div>
                 `;
                 return;
