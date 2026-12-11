@@ -141,16 +141,16 @@
 <body class="min-h-screen pb-12">
 
     <!-- PANTALLA DE ACCESO -->
-    <div id="loginScreen" class="fixed inset-0 z-[60] bg-navy-950 flex items-center justify-center p-6">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl text-center space-y-4">
-            <div class="bg-bordo-700 text-white w-10 h-10 rounded-xl flex items-center justify-center mx-auto">
+    <div id="loginScreen" class="fixed inset-0 z-[60] bg-[#080d1a] flex items-center justify-center p-6">
+        <div class="bg-[#111a2e] border border-[#24324d] rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+            <div class="bg-bordo-700 text-white w-10 h-10 rounded-xl flex items-center justify-center mx-auto shadow-md">
                 <i data-lucide="lock" class="w-5 h-5"></i>
             </div>
             <div>
-                <h2 class="font-bold text-navy-900 text-base">Panel de Cobranza</h2>
-                <p id="loginMsg" class="text-xs text-slate-500 mt-1">Conectando…</p>
+                <h2 class="font-bold text-slate-100 text-base">Panel de Cobranza</h2>
+                <p id="loginMsg" class="text-xs text-slate-400 mt-1">Conectando…</p>
             </div>
-            <button id="loginBtn" onclick="cloudApi.login()" class="hidden w-full bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-xl transition">
+            <button id="loginBtn" onclick="cloudApi.login()" class="hidden w-full bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-xl transition shadow-sm">
                 Entrar con Google
             </button>
         </div>
@@ -1643,4 +1643,4 @@
         window.cloudApi = { login, logout, sync };
     </script>
 </body>
-</html>
+    </html>
