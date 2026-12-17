@@ -127,19 +127,23 @@
             -webkit-appearance: none;
             margin: 0;
         }
+
+        body:not(.cloud-ok) > #appMain {
+            display: none !important;
+        }
     </style>
 </head>
 <body class="min-h-screen pb-12">
 
     <!-- PANTALLA DE ACCESO -->
-    <div id="loginScreen" class="hidden fixed inset-0 z-[60] bg-[#080d1a] flex items-center justify-center p-6">
+    <div id="loginScreen" class="fixed inset-0 z-[60] bg-[#080d1a] flex items-center justify-center p-6">
         <div class="bg-[#111a2e] border border-[#24324d] rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
             <div class="bg-bordo-700 text-white w-10 h-10 rounded-xl flex items-center justify-center mx-auto shadow-md">
                 <i data-lucide="lock" class="w-5 h-5"></i>
             </div>
             <div>
                 <h2 class="font-bold text-slate-100 text-base">Panel de Cobranza</h2>
-                <p id="loginMsg" class="text-xs text-slate-400 mt-1">Listo para usar</p>
+                <p id="loginMsg" class="text-xs text-slate-400 mt-1">Conectando…</p>
             </div>
             <button id="loginBtn" onclick="cloudApi.login()" class="hidden w-full bg-bordo-700 hover:bg-bordo-800 text-white text-xs font-semibold h-10 rounded-xl transition shadow-sm">
                 Entrar con Google
@@ -227,7 +231,6 @@
                         <label for="fFrecuencia" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Plazo</label>
                         <select
                             id="fFrecuencia"
-                            onchange="refreshLoanPreview()"
                             class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
                         >
                             <option value="semanal">Semanal</option>
@@ -242,7 +245,6 @@
                     <input
                         type="date"
                         id="fFecha"
-                        onchange="refreshLoanPreview()"
                         class="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 soft-heading focus:outline-none focus:ring-2 focus:ring-bordo-700"
                     >
                 </div>
@@ -251,7 +253,7 @@
                     Ingresá monto, interés y cuotas para calcular.
                 </div>
 
-                <p id="fError" class="hidden text-[11px] font-semibold text-sky-700 dark:text-sky-300"></p>
+                <p id="fError" class="hidden text-[11px] font-semibold text-bordo-700 dark:text-sky-400"></p>
             </div>
 
             <div class="flex gap-2 pt-1">
@@ -292,6 +294,7 @@
             </div>
 
             <div class="space-y-2.5">
+                <!-- 1. Monto entregado -->
                 <div>
                     <label for="pMontoEntregado" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Monto entregado ($)</label>
                     <input
@@ -304,6 +307,7 @@
                     >
                 </div>
 
+                <!-- 2. Switch Pill fino (+ Prox. cuota / Nueva cuota) justo después del primer campo -->
                 <div>
                     <span class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Destino saldo</span>
                     <div class="soft-inset bg-slate-100 border border-slate-200/80 p-0.5 rounded-full grid grid-cols-2 gap-0.5">
@@ -326,6 +330,7 @@
                     </div>
                 </div>
 
+                <!-- 3. Interés (%) y Plazo: visibles únicamente cuando se selecciona "Nueva cuota" -->
                 <div id="pNuevaCuotaFields" class="hidden grid-cols-2 gap-2">
                     <div>
                         <label for="pInteres" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Int. (%)</label>
@@ -354,6 +359,7 @@
                     </div>
                 </div>
 
+                <!-- 4. Fecha de cobro -->
                 <div>
                     <label for="pFechaCobro" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Fecha cobro</label>
                     <input
@@ -368,7 +374,7 @@
                     Ingresá el monto entregado para calcular.
                 </div>
 
-                <p id="pError" class="hidden text-[11px] font-semibold text-sky-700 dark:text-sky-300"></p>
+                <p id="pError" class="hidden text-[11px] font-semibold text-bordo-700 dark:text-sky-400"></p>
             </div>
 
             <div class="flex gap-2 pt-1">
@@ -468,9 +474,9 @@
         <!-- BARRA DE AVISO -->
         <div
             id="noticeBar"
-            class="hidden soft-surface bg-white border border-sky-300/70 dark:border-sky-800/60 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 shadow-sm mb-3.5"
+            class="hidden soft-surface bg-white border border-rose-300/70 dark:border-rose-800/60 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 shadow-sm mb-3.5"
         >
-            <span id="noticeText" class="font-medium text-sky-800 dark:text-sky-300"></span>
+            <span id="noticeText" class="font-medium text-bordo-700 dark:text-rose-300"></span>
             <button type="button" onclick="hideNotice()" class="text-[11px] font-bold underline shrink-0">Cerrar</button>
         </div>
 
@@ -480,7 +486,7 @@
                 <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between min-w-0">
                     <span class="text-[11px] font-medium soft-muted text-slate-500">Saldo Pendiente</span>
                     <div class="mt-2">
-                        <span id="statPending" class="text-xl font-extrabold text-sky-700 dark:text-sky-400 tabular-nums block truncate">$0</span>
+                        <span id="statPending" class="text-xl font-extrabold text-bordo-700 dark:text-sky-400 tabular-nums block truncate">$0</span>
                         <span id="statPendingSub" class="text-[10px] soft-muted text-slate-400 block mt-0.5 truncate">0 cuotas pendientes</span>
                     </div>
                 </div>
@@ -578,13 +584,11 @@
             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
         ];
 
-        const STORAGE_KEY = 'panel_cobranza_data_v1';
         const LONG_PRESS_MS = 650;
 
         let loans = [];
         let historyRecords = [];
         let expandedIds = new Set();
-        let frozenOrder = null;
         let activeTab = 'seguimiento';
         let profitOpen = false;
         let openHistId = null;
@@ -595,43 +599,6 @@
         let holdTimer = null;
         let holdTriggered = false;
         let holdPointerId = null;
-
-        window.cloudApi = window.cloudApi || {
-            login: function () {
-                const screen = document.getElementById('loginScreen');
-                if (screen) screen.classList.add('hidden');
-            },
-            logout: function () {
-                const screen = document.getElementById('loginScreen');
-                const msg = document.getElementById('loginMsg');
-                const btn = document.getElementById('loginBtn');
-                if (msg) msg.textContent = 'Sesión pausada en local';
-                if (btn) {
-                    btn.textContent = 'Volver al panel';
-                    btn.classList.remove('hidden');
-                }
-                if (screen) screen.classList.remove('hidden');
-                lucide.createIcons();
-            },
-            persist: async function () {
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                        loans: loans,
-                        historyRecords: historyRecords
-                    }));
-                } catch (err) {}
-            }
-        };
-
-        function loadLocalState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed.loans)) loans = parsed.loans;
-                if (Array.isArray(parsed.historyRecords)) historyRecords = parsed.historyRecords;
-            } catch (err) {}
-        }
 
         function fmtMoney(amount) {
             return '$' + Math.round(Number(amount) || 0).toLocaleString('es-AR');
@@ -757,6 +724,8 @@
             return Math.max(0, sum);
         }
 
+        // Calcula la ganancia neta de cada cuota cobrada considerando su monto efectivo (si hubo parcial)
+        // y prorrateando la ganancia total del préstamo de forma exacta
         function gananciaDeCuotaN(loan, n) {
             const prestado = Number(loan.saldoPrestado) || 0;
             const total = Number(loan.montoTotal) || prestado;
@@ -875,29 +844,311 @@
             return map;
         }
 
-        function showNotice(msg) {
-            const bar = document.getElementById('noticeBar');
-            const text = document.getElementById('noticeText');
-            if (!bar || !text) return;
-            text.textContent = msg;
-            bar.classList.remove('hidden');
+        function setCloudData(active, history) {
+            loans = (Array.isArray(active) ? active : []).map(function (c) {
+                const saldoPrestado = Number(c.saldoPrestado ?? c.montoInicial ?? 0);
+                const montoTotal = Number(c.montoTotal ?? saldoPrestado);
+                const numCuotas = Number(c.numCuotas ?? 1) || 1;
+                const cuotasPagadas = Number(c.cuotasPagadas ?? 0) || 0;
+                const obj = Object.assign({}, c, {
+                    id: String(c.id),
+                    nombre: String(c.nombre || ''),
+                    fechaRaw: String(c.fechaInicio || c.fechaRaw || ''),
+                    saldoPrestado: saldoPrestado,
+                    montoTotal: montoTotal,
+                    interes: Number(c.interesMensual ?? c.interes ?? 0),
+                    numCuotas: numCuotas,
+                    cuotasPagadas: cuotasPagadas,
+                    frecuencia: c.frecuencia || 'mensual',
+                    pagos: Array.isArray(c.pagos) ? c.pagos : [],
+                    pagosMemory: Array.isArray(c.pagosMemory) ? c.pagosMemory : [],
+                    cuotasMontos: Array.isArray(c.cuotasMontos) ? c.cuotasMontos : null
+                });
+                if (obj.cuotasPagadas > 0 && obj.pagos.length !== obj.cuotasPagadas) {
+                    setCuotasPagadasConRegistro(obj, obj.cuotasPagadas);
+                }
+                return obj;
+            });
+
+            historyRecords = (Array.isArray(history) ? history : []).map(function (h) {
+                const saldoPrestado = Number(h.saldoPrestado ?? h.montoInicial ?? 0);
+                const montoTotal = Number(h.montoTotal ?? saldoPrestado);
+                const numCuotas = Number(h.numCuotas ?? 1) || 1;
+                const cuotasPagadas = Number(h.cuotasPagadas ?? numCuotas) || numCuotas;
+                const obj = Object.assign({}, h, {
+                    id: String(h.id),
+                    nombre: String(h.nombre || ''),
+                    fechaRaw: String(h.fechaInicio || h.fechaRaw || ''),
+                    fechaCancelRaw: String(h.fechaFin || h.fechaCancelRaw || ''),
+                    saldoPrestado: saldoPrestado,
+                    montoTotal: montoTotal,
+                    numCuotas: numCuotas,
+                    cuotasPagadas: cuotasPagadas,
+                    pagos: Array.isArray(h.pagos) ? h.pagos : [],
+                    cuotasMontos: Array.isArray(h.cuotasMontos) ? h.cuotasMontos : null
+                });
+                if (obj.cuotasPagadas > 0 && obj.pagos.length !== obj.cuotasPagadas) {
+                    const fallbackFecha = obj.fechaCancelRaw || obj.fechaRaw || todayStr();
+                    const fallbackYm = ymFromDateStr(fallbackFecha);
+                    const existingMap = new Map();
+                    obj.pagos.forEach(function (p) {
+                        if (p && typeof p.n === 'number') existingMap.set(p.n, p);
+                    });
+                    const rebuilt = [];
+                    for (let n = 0; n < obj.cuotasPagadas; n++) {
+                        const prev = existingMap.get(n);
+                        rebuilt.push({
+                            n: n,
+                            fecha: (prev && prev.fecha) ? prev.fecha : fallbackFecha,
+                            ym: (prev && prev.ym) ? prev.ym : fallbackYm,
+                            g: gananciaDeCuotaN(obj, n)
+                        });
+                    }
+                    obj.pagos = rebuilt;
+                }
+                return obj;
+            });
+
+            renderDashboard();
+        }
+
+        function toCloudPayload(list, isHistory) {
+            return list.map(function (item) {
+                const base = Object.assign({}, item, {
+                    id: String(item.id),
+                    nombre: item.nombre,
+                    fechaInicio: item.fechaRaw || item.fechaInicio || '',
+                    montoInicial: Number(item.saldoPrestado ?? item.montoInicial ?? 0),
+                    saldoPrestado: Number(item.saldoPrestado ?? item.montoInicial ?? 0),
+                    montoTotal: Number(item.montoTotal ?? 0),
+                    numCuotas: Number(item.numCuotas ?? 1) || 1,
+                    cuotasPagadas: Number(item.cuotasPagadas ?? 0) || 0,
+                    interesMensual: Number(item.interes ?? item.interesMensual ?? 0),
+                    frecuencia: item.frecuencia || 'mensual',
+                    pagos: Array.isArray(item.pagos) ? item.pagos : [],
+                    pagosMemory: Array.isArray(item.pagosMemory) ? item.pagosMemory : []
+                });
+                if (Array.isArray(item.cuotasMontos)) {
+                    base.cuotasMontos = item.cuotasMontos;
+                }
+                if (isHistory) {
+                    base.fechaFin = item.fechaCancelRaw || item.fechaFin || '';
+                }
+                return base;
+            });
+        }
+
+        function persistAndSync() {
+            renderDashboard();
+            if (!window.cloudApi) {
+                showNotice('Sin conexión', 'No se pudo sincronizar con la nube.');
+                return;
+            }
+            window.cloudApi.sync(
+                toCloudPayload(loans, false),
+                toCloudPayload(historyRecords, true)
+            ).catch(function (err) {
+                console.error(err);
+                showNotice('Error al guardar', 'El cambio no llegó a la nube. Revisá tu conexión.');
+            });
+        }
+
+        function exitSessionView() {
+            closeCargarMenu();
+            closeProfitPopover();
+            closeHistPopover();
+            closeManualModal();
+            closePartialModal();
+            if (window.cloudApi && typeof window.cloudApi.logout === 'function') {
+                window.cloudApi.logout();
+            }
+        }
+
+        function showNotice(title, text) {
+            document.getElementById('noticeText').textContent = title + ': ' + text;
+            document.getElementById('noticeBar').classList.remove('hidden');
         }
 
         function hideNotice() {
-            const bar = document.getElementById('noticeBar');
-            if (bar) bar.classList.add('hidden');
+            document.getElementById('noticeBar').classList.add('hidden');
         }
 
         function toggleCargarMenu(e) {
             e.stopPropagation();
             closeProfitPopover();
-            const menu = document.getElementById('cargarMenu');
-            if (menu) menu.classList.toggle('hidden');
+            closeHistPopover();
+            document.getElementById('cargarMenu').classList.toggle('hidden');
         }
 
         function closeCargarMenu() {
-            const menu = document.getElementById('cargarMenu');
-            if (menu) menu.classList.add('hidden');
+            document.getElementById('cargarMenu').classList.add('hidden');
+        }
+
+        function triggerPagareInput() {
+            document.getElementById('pagareFileInput').click();
+        }
+
+        function showLoading(show) {
+            const modal = document.getElementById('loadingModal');
+            if (modal) modal.classList.toggle('hidden', !show);
+        }
+
+        async function handlePagareFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            try {
+                let extractedText = '';
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    if (!window.pdfjsLib) {
+                        throw new Error('No se pudo iniciar el lector de PDF.');
+                    }
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    const pageTexts = [];
+                    for (let i = 1; i <= pdfDoc.numPages; i++) {
+                        const page = await pdfDoc.getPage(i);
+                        const content = await page.getTextContent();
+                        pageTexts.push(content.items.map(function (it) { return it.str; }).join(' '));
+                    }
+                    extractedText = pageTexts.join('\n').trim();
+
+                    if (extractedText.replace(/\s/g, '').length < 20 && window.Tesseract) {
+                        showLoading(true);
+                        const ocrPages = [];
+                        const maxPages = Math.min(pdfDoc.numPages, 2);
+                        for (let i = 1; i <= maxPages; i++) {
+                            const page = await pdfDoc.getPage(i);
+                            const viewport = page.getViewport({ scale: 2 });
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            canvas.width = viewport.width;
+                            canvas.height = viewport.height;
+                            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                            const res = await Tesseract.recognize(canvas, 'spa');
+                            ocrPages.push(res.data.text || '');
+                            canvas.width = 0;
+                            canvas.height = 0;
+                        }
+                        extractedText = ocrPages.join('\n').trim();
+                    }
+                } else {
+                    extractedText = await file.text();
+                }
+
+                const cleanText = (extractedText || '').replace(/\s+/g, ' ').trim();
+                let embedded = null;
+                const mk = cleanText.replace(/\s+/g, '').match(/PAGAREDATA::([A-Za-z0-9+\/=]+)::END/);
+                if (mk) {
+                    try {
+                        embedded = JSON.parse(decodeURIComponent(escape(atob(mk[1]))));
+                    } catch (e) {
+                        embedded = null;
+                    }
+                }
+
+                const findMatch = function (patterns, text) {
+                    const src = text || cleanText;
+                    for (let i = 0; i < patterns.length; i++) {
+                        const m = src.match(patterns[i]);
+                        if (m && m[1]) return m[1].trim();
+                    }
+                    return '';
+                };
+
+                const parseMoney = function (raw) {
+                    if (!raw) return null;
+                    let v = raw.replace(/[^\d.,]/g, '');
+                    if (v.includes('.') && v.includes(',')) {
+                        v = v.replace(/\./g, '').replace(',', '.');
+                    } else if (v.includes(',')) {
+                        v = v.replace(',', '.');
+                    } else if (/^\d{1,3}(\.\d{3})+$/.test(v)) {
+                        v = v.replace(/\./g, '');
+                    }
+                    const n = Number(v);
+                    return Number.isFinite(n) && n > 0 ? n : null;
+                };
+
+                const solicBlock = (cleanText.match(/Datos del Solicitante(.{0,300})/i) || [])[1] || '';
+                let nombreRaw, montoRaw, cuotasRaw, interesRaw, fechaRaw, dniRaw, telefonoRaw, frecuenciaRaw;
+
+                if (embedded) {
+                    nombreRaw = embedded.nombre;
+                    dniRaw = String(embedded.dni || '');
+                    telefonoRaw = String(embedded.telefono || embedded.celular || '');
+                    montoRaw = String(embedded.montoInicial || '');
+                    cuotasRaw = String(embedded.numCuotas || '');
+                    interesRaw = String(embedded.interes ?? '');
+                    fechaRaw = embedded.fecha || '';
+                    frecuenciaRaw = embedded.frecuencia || 'mensual';
+                } else {
+                    nombreRaw = findMatch([/Nombre\s*:\s*(.+?)\s+(?:D\.?N\.?I\.?\s*:)/i], solicBlock) || findMatch([
+                        /(?:Nombre(?:\s+Completo)?|Deudor|Cliente|Titular|Sr\.?|Sra\.?)\s*[:\-]?\s*([A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+(?:\s+[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+){0,5})/i
+                    ]);
+                    dniRaw = findMatch([/D\.?\s*N\.?\s*I\.?\s*:\s*([0-9]{1,2}(?:\.[0-9]{3}){2}|[0-9]{7,8})/i], solicBlock) || '';
+                    telefonoRaw = '';
+                    montoRaw = findMatch([
+                        /la\s+cantidad\s+de\s*\$\s*([0-9][0-9.,]*)/i,
+                        /(?:Monto\s+(?:inicial|solicitado|prestado)?|Capital|Pr[ée]stamo)[^\d$]{0,20}\$?\s*([0-9][0-9.,]*)/i,
+                        /\$\s*([0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?|[0-9]{4,}(?:,[0-9]{1,2})?)/
+                    ]);
+                    cuotasRaw = findMatch([
+                        /en\s+([0-9]{1,2})\s+cuotas/i,
+                        /(?:Cantidad\s+de\s+cuotas|Cuotas|Plazo)[^\d]{0,20}([0-9]{1,2})/i
+                    ]);
+                    interesRaw = findMatch([
+                        /inter[eé]s\s+del\s+([0-9]+(?:[.,][0-9]+)?)\s*%/i,
+                        /([0-9]+(?:[.,][0-9]+)?)\s*%/i
+                    ]);
+                    fechaRaw = findMatch([
+                        /(?:Fecha(?:\s+de\s+(?:inicio|firma|emisi[oó]n))?|Firmado\s+el)[^\d]{0,15}([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})/i,
+                        /\b([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})\b/
+                    ]);
+                    frecuenciaRaw = 'mensual';
+                }
+
+                const nombre = nombreRaw ? nombreRaw.replace(/\s+/g, ' ').toUpperCase() : '';
+                const montoInicial = parseMoney(montoRaw);
+                const cuotasParsed = cuotasRaw ? parseInt(cuotasRaw, 10) : NaN;
+                const numCuotas = Number.isInteger(cuotasParsed) && cuotasParsed >= 1 && cuotasParsed <= 60 ? cuotasParsed : null;
+                const interesParsed = interesRaw ? Number(interesRaw.replace(',', '.')) : null;
+                const interesFinal = Number.isFinite(interesParsed) && interesParsed >= 0 ? interesParsed : 0;
+                const fechaInicio = fechaRaw ? fechaRaw.replace(/[.-]/g, '/') : todayStr();
+
+                if (!nombre || montoInicial === null || !numCuotas) {
+                    throw new Error('No se pudieron identificar nombre, monto o cuotas en el pagaré.');
+                }
+
+                const montoTotal = Math.round(montoInicial * (1 + interesFinal / 100));
+                const newLoan = {
+                    id: 'pag_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    nombre: nombre,
+                    dni: dniRaw ? dniRaw.replace(/\./g, '') : '',
+                    telefono: telefonoRaw,
+                    fechaRaw: fechaInicio,
+                    saldoPrestado: montoInicial,
+                    montoTotal: montoTotal,
+                    interes: interesFinal,
+                    numCuotas: numCuotas,
+                    cuotasPagadas: 0,
+                    frecuencia: frecuenciaRaw,
+                    pagos: [],
+                    pagosMemory: [],
+                    dispositivo: embedded ? (embedded.dispositivo || '') : '',
+                    fechaHoraFirma: embedded ? (embedded.fechaHora || '') : ''
+                };
+
+                loans.unshift(newLoan);
+                persistAndSync();
+                showNotice('Pagaré cargado', 'Se registró la ficha de ' + nombre + '.');
+            } catch (err) {
+                console.error(err);
+                showNotice('Pagaré', err.message || 'No se pudo procesar el archivo.');
+            } finally {
+                showLoading(false);
+                event.target.value = '';
+            }
         }
 
         function toggleProfitPopover(e) {
@@ -963,12 +1214,6 @@
             }
         });
 
-        function exitSessionView() {
-            if (window.cloudApi && typeof window.cloudApi.logout === 'function') {
-                window.cloudApi.logout();
-            }
-        }
-
         function switchTab(tab) {
             activeTab = tab;
             const segBtn = document.getElementById('tabSeguimiento');
@@ -982,8 +1227,8 @@
             segBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ' + (tab === 'seguimiento' ? activeCls : inactiveCls);
             histBtn.className = 'py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ' + (tab === 'historial' ? activeCls : inactiveCls);
 
-            segBadge.className = 'px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ' + (tab === 'seguimiento' ? 'bg-sky-700/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200' : 'bg-slate-300/60 dark:bg-slate-700 text-slate-600');
-            histBadge.className = 'px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ' + (tab === 'historial' ? 'bg-emerald-700/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-slate-300/60 dark:bg-slate-700 text-slate-600');
+            segBadge.className = 'px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ' + (tab === 'seguimiento' ? 'bg-bordo-700/15 text-bordo-700 dark:text-rose-300' : 'bg-slate-300/60 dark:bg-slate-700 text-slate-600');
+            histBadge.className = 'px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ' + (tab === 'historial' ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-300/60 dark:bg-slate-700 text-slate-600');
 
             document.getElementById('viewSeguimiento').classList.toggle('hidden', tab !== 'seguimiento');
             document.getElementById('viewHistorial').classList.toggle('hidden', tab !== 'historial');
@@ -1008,7 +1253,7 @@
                 const total = Math.round(monto * (1 + interes / 100));
                 const ganancia = Math.max(0, total - monto);
                 const cuotaMonto = Math.round(total / cuotas);
-                box.textContent = 'Total: ' + fmtMoney(total) + ' (+' + fmtMoney(ganancia) + ') • Cuota: ' + fmtMoney(cuotaMonto);
+                box.textContent = 'Total: ' + fmtMoney(total) + ' (Ganancia: +' + fmtMoney(ganancia) + ') • Cuota: ' + fmtMoney(cuotaMonto);
             } else {
                 box.textContent = 'Ingresá monto, interés y cuotas para calcular.';
             }
@@ -1060,7 +1305,7 @@
             document.getElementById('manualModal').classList.add('hidden');
         }
 
-        async function saveLoanForm() {
+        function saveLoanForm() {
             const errEl = document.getElementById('fError');
             const showFormError = function (msg) {
                 errEl.textContent = msg;
@@ -1100,9 +1345,8 @@
                     setCuotasPagadasConRegistro(existing, nuevoPagadas);
                 }
             } else {
-                const newId = 'man_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
                 loans.unshift({
-                    id: newId,
+                    id: 'man_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                     tipo: 'manual',
                     nombre: nombre,
                     fechaRaw: fechaFormateada,
@@ -1115,142 +1359,32 @@
                     pagos: [],
                     pagosMemory: []
                 });
-                expandedIds.add(newId);
             }
 
             closeManualModal();
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
         }
 
-        function triggerPagareInput() {
-            const input = document.getElementById('pagareFileInput');
-            if (!input) return;
-            input.value = '';
-            input.click();
+
+        function formatDateShort(dt) {
+            if (!(dt instanceof Date) || Number.isNaN(dt.getTime())) return '';
+            return (
+                String(dt.getDate()).padStart(2, '0') + '/' +
+                String(dt.getMonth() + 1).padStart(2, '0') + '/' +
+                String(dt.getFullYear()).slice(-2)
+            );
         }
 
-        function parsePagareText(rawText) {
-            const clean = String(rawText || '').replace(/\r/g, '\n');
-            const lines = clean.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-
-            const extractNum = function (patterns) {
-                for (let i = 0; i < patterns.length; i++) {
-                    const m = clean.match(patterns[i]);
-                    if (m && m[1]) {
-                        const rawNum = m[1].replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
-                        const val = Number(rawNum);
-                        if (Number.isFinite(val) && val > 0) return val;
-                    }
-                }
-                return 0;
-            };
-
-            const monto = extractNum([
-                /(?:monto|capital|prestado|importe|suma\s+de)[^\d$]{0,25}\$?\s*([\d.,]+)/i,
-                /\$\s*([\d.,]+)/
-            ]);
-
-            const interes = extractNum([
-                /(?:inter[eé]s|tasa)[^\d%]{0,20}([\d.,]+)\s*%/i
-            ]) || 20;
-
-            const cuotas = Math.min(60, Math.max(1, Math.round(extractNum([
-                /(\d{1,2})\s*cuotas/i,
-                /cuotas[^\d]{0,10}(\d{1,2})/i
-            ]) || 3)));
-
-            let nombre = '';
-            for (let i = 0; i < lines.length; i++) {
-                const m = lines[i].match(/(?:cliente|deudor|nombre|sr\.?|sra\.?|titular)\s*[:\-]\s*(.+)/i);
-                if (m && m[1]) {
-                    nombre = m[1].trim();
-                    break;
-                }
-            }
-            if (!nombre && lines.length > 0) {
-                nombre = lines[0].slice(0, 40);
-            }
-
-            let frecuencia = 'mensual';
-            if (/semanal/i.test(clean)) frecuencia = 'semanal';
-            else if (/quincenal/i.test(clean)) frecuencia = 'quincenal';
-
-            const dateMatch = clean.match(/\b(\d{1,2}\/\d{1,2}\/\d{4})\b/);
-            const fechaRaw = dateMatch ? dateMatch[1] : todayStr();
-
-            return {
-                nombre: nombre || 'Cliente Pagaré',
-                saldoPrestado: monto || 100000,
-                interes: interes,
-                numCuotas: cuotas,
-                frecuencia: frecuencia,
-                fechaRaw: fechaRaw
-            };
+        function formatFrecuenciaLabel(freq) {
+            const f = String(freq || 'mensual').toLowerCase();
+            if (f === 'semanal') return 'Semanal';
+            if (f === 'quincenal') return 'Quincenal';
+            return 'Mensual';
         }
 
-        async function extractPdfText(file) {
-            if (!window.pdfjsLib) return '';
-            const buf = await file.arrayBuffer();
-            const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-            let text = '';
-            for (let p = 1; p <= pdf.numPages; p++) {
-                const page = await pdf.getPage(p);
-                const content = await page.getTextContent();
-                text += content.items.map(function (it) { return it.str; }).join(' ') + '\n';
-            }
-            return text;
-        }
+        let frozenLoanOrder = null;
 
-        async function handlePagareFile(ev) {
-            const file = ev.target.files && ev.target.files[0];
-            if (!file) return;
-
-            const modal = document.getElementById('loadingModal');
-            modal.classList.remove('hidden');
-
-            try {
-                let text = '';
-                if (file.name.toLowerCase().endsWith('.pdf')) {
-                    text = await extractPdfText(file);
-                } else {
-                    text = await file.text();
-                }
-
-                const parsed = parsePagareText(text);
-                const totalCalculado = Math.round(parsed.saldoPrestado * (1 + parsed.interes / 100));
-                const newId = 'pag_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-
-                loans.unshift({
-                    id: newId,
-                    tipo: 'pagare',
-                    nombre: parsed.nombre,
-                    fechaRaw: parsed.fechaRaw,
-                    saldoPrestado: parsed.saldoPrestado,
-                    montoTotal: totalCalculado,
-                    interes: parsed.interes,
-                    numCuotas: parsed.numCuotas,
-                    cuotasPagadas: 0,
-                    frecuencia: parsed.frecuencia,
-                    pagos: [],
-                    pagosMemory: []
-                });
-                expandedIds.add(newId);
-                renderDashboard();
-                if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                    await window.cloudApi.persist();
-                }
-                showNotice('Pagaré cargado para ' + parsed.nombre + '.');
-            } catch (err) {
-                showNotice('No se pudo leer el archivo de pagaré.');
-            } finally {
-                modal.classList.add('hidden');
-            }
-        }
-
-        function computeSortedLoanIds() {
+        function getSortedLoanIdsNow() {
             const tsOf = function (c) {
                 const m = String(c.id).match(/_(\d{10,})/);
                 return m ? Number(m[1]) : 0;
@@ -1263,45 +1397,28 @@
                     if (ga < 2) return da - db;
                     return tsOf(b) - tsOf(a);
                 })
-                .map(function (l) { return l.id; });
-        }
-
-        function getOrderedLoansForRender() {
-            const currentIds = new Set(loans.map(function (l) { return l.id; }));
-            const idealIds = computeSortedLoanIds();
-            if (!Array.isArray(frozenOrder) || frozenOrder.length === 0) {
-                return idealIds.map(function (id) { return loans.find(function (l) { return l.id === id; }); }).filter(Boolean);
-            }
-            const list = [];
-            const seen = new Set();
-            frozenOrder.forEach(function (id) {
-                if (currentIds.has(id) && !seen.has(id)) {
-                    list.push(loans.find(function (l) { return l.id === id; }));
-                    seen.add(id);
-                }
-            });
-            idealIds.forEach(function (id) {
-                if (currentIds.has(id) && !seen.has(id)) {
-                    list.push(loans.find(function (l) { return l.id === id; }));
-                    seen.add(id);
-                }
-            });
-            return list;
+                .map(function (c) { return String(c.id); });
         }
 
         function toggleExpandCard(id) {
-            if (expandedIds.has(id)) {
-                expandedIds.delete(id);
-                if (expandedIds.size === 0) frozenOrder = null;
+            const key = String(id);
+            if (expandedIds.has(key)) {
+                expandedIds.delete(key);
             } else {
-                if (!frozenOrder) frozenOrder = computeSortedLoanIds();
-                expandedIds.add(id);
+                if (!frozenLoanOrder) {
+                    frozenLoanOrder = getSortedLoanIdsNow();
+                }
+                expandedIds.add(key);
             }
-            renderSeguimientoSection();
-            lucide.createIcons();
+            if (expandedIds.size === 0) {
+                frozenLoanOrder = null;
+            }
+            renderDashboard();
         }
 
-        async function handleCuotaTap(loanId, idx) {
+
+        // --- TOQUE SIMPLE: MARCA O DESMARCA CONSERVANDO MEMORIA DE FECHA Y POSICIÓN EN LISTA ---
+        function handleCuotaTap(loanId, idx) {
             const loan = loans.find(function (l) { return l.id === loanId; });
             if (!loan) return;
 
@@ -1314,10 +1431,7 @@
                     upsertPagosMemory(loan, idx, pagoInfo.fecha || todayStr(), pagoInfo.montoPagado);
                 }
                 setCuotasPagadasConRegistro(loan, idx);
-                renderDashboard();
-                if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                    await window.cloudApi.persist();
-                }
+                persistAndSync();
                 return;
             }
 
@@ -1327,12 +1441,10 @@
             const montoRestaurado = (memInfo && typeof memInfo.montoPagado === 'number') ? memInfo.montoPagado : undefined;
 
             setCuotasPagadasConRegistro(loan, idx + 1, idx, fechaRestaurada, montoRestaurado);
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
         }
 
+        // --- PULSACIÓN LARGA (650 ms): ABRE MODAL DE PAGO PARCIAL / AJUSTE / FECHA ---
         function clearCuotaHold() {
             if (holdTimer) {
                 clearTimeout(holdTimer);
@@ -1462,7 +1574,7 @@
             }
         }
 
-        async function applyPartialModal() {
+        function applyPartialModal() {
             if (!partialTarget) return;
             const errEl = document.getElementById('pError');
             const showErr = function (msg) {
@@ -1520,19 +1632,20 @@
 
             loan.cuotasMontos = montos;
             loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0) + nuevaGananciaExtra;
+            if (nuevaGananciaExtra > 0) {
+                // Mantiene saldoPrestado intacto para que la ganancia neta refleje el recargo extra
+                loan.saldoPrestado = Number(loan.saldoPrestado) || 0;
+            }
 
             const currentPaid = Number(loan.cuotasPagadas) || 0;
             const nextPaid = Math.max(currentPaid, idx + 1);
             setCuotasPagadasConRegistro(loan, nextPaid, idx, fechaFormateada, entregado);
 
             closePartialModal();
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
         }
 
-        async function finalizeLoanToHistory(loanId, ev) {
+        function finalizeLoanToHistory(loanId, ev) {
             ev.stopPropagation();
             const idx = loans.findIndex(function (l) { return l.id === loanId; });
             if (idx === -1) return;
@@ -1541,14 +1654,16 @@
             if ((loan.cuotasPagadas || 0) < (loan.numCuotas || 1)) return;
 
             setCuotasPagadasConRegistro(loan, loan.numCuotas);
+
             const fechaFin = todayStr();
 
             loans.splice(idx, 1);
             expandedIds.delete(loanId);
-
             historyRecords.unshift({
                 id: loan.id,
                 nombre: loan.nombre,
+                dni: loan.dni || '',
+                telefono: loan.telefono || '',
                 fechaRaw: loan.fechaRaw,
                 fechaCancelRaw: fechaFin,
                 cancelOrder: Date.now(),
@@ -1557,18 +1672,14 @@
                 interes: loan.interes || 0,
                 numCuotas: loan.numCuotas,
                 cuotasPagadas: loan.cuotasPagadas,
-                frecuencia: loan.frecuencia || 'mensual',
                 pagos: loan.pagos || [],
                 cuotasMontos: Array.isArray(loan.cuotasMontos) ? loan.cuotasMontos : null
             });
 
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
         }
 
-        async function restoreHistoryLoan(historyId, ev) {
+        function restoreHistoryLoan(historyId, ev) {
             if (ev) ev.stopPropagation();
             const idx = historyRecords.findIndex(function (h) { return h.id === historyId; });
             if (idx === -1) return;
@@ -1580,6 +1691,8 @@
             loans.unshift({
                 id: rec.id,
                 nombre: rec.nombre,
+                dni: rec.dni || '',
+                telefono: rec.telefono || '',
                 fechaRaw: rec.fechaRaw,
                 saldoPrestado: rec.saldoPrestado,
                 montoTotal: rec.montoTotal,
@@ -1592,32 +1705,25 @@
                 cuotasMontos: Array.isArray(rec.cuotasMontos) ? rec.cuotasMontos : null
             });
 
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
+            showNotice('Restaurado', rec.nombre + ' volvió a Seguimiento.');
         }
 
-        async function deleteHistoryRecord(historyId, ev) {
+        function deleteHistoryRecord(historyId, ev) {
             if (ev) ev.stopPropagation();
             historyRecords = historyRecords.filter(function (h) { return h.id !== historyId; });
             if (openHistId === historyId) openHistId = null;
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
         }
 
-        async function deleteLoanCard(loanId, ev) {
+        function deleteLoanCard(loanId, ev) {
             ev.stopPropagation();
             loans = loans.filter(function (l) { return l.id !== loanId; });
             expandedIds.delete(loanId);
-            renderDashboard();
-            if (window.cloudApi && typeof window.cloudApi.persist === 'function') {
-                await window.cloudApi.persist();
-            }
+            persistAndSync();
         }
 
+        // Vista expandida: Saldo Prestado y Saldo Restante + cuotas (sin línea redundante de interés pactado)
         function renderExpandedDetails(loan) {
             const restante = getSaldoRestante(loan);
             const pagosArr = Array.isArray(loan.pagos) ? loan.pagos : [];
@@ -1627,14 +1733,11 @@
             for (let i = 0; i < loan.numCuotas; i++) {
                 const paid = i < loan.cuotasPagadas;
                 const pagoInfo = pagosArr.find(function (p) { return p.n === i; });
-
-                let statusLabel = 'Pendiente';
-                if (paid) {
-                    statusLabel = (pagoInfo && pagoInfo.fecha)
-                        ? '✓ ' + escHtml(toCompactDate(pagoInfo.fecha))
-                        : '✓ Pagada';
-                }
-
+                const dueDt = dueDateObj(loan, i);
+                const fechaEstimada = formatDateShort(dueDt) || 'Pendiente';
+                const fechaPagoTexto = (paid && pagoInfo && pagoInfo.fecha)
+                    ? '✓ ' + escHtml(toCompactDate(pagoInfo.fecha))
+                    : (paid ? '✓ Pagada' : escHtml(fechaEstimada));
                 const valorVisible = (paid && pagoInfo && typeof pagoInfo.montoPagado === 'number')
                     ? pagoInfo.montoPagado
                     : (montos[i] ?? 0);
@@ -1655,7 +1758,7 @@
                     >
                         <span class="text-[9px] font-bold uppercase pointer-events-none">Cuota ${i + 1}</span>
                         <span class="text-[11px] font-bold tabular-nums pointer-events-none ${paid ? 'line-through opacity-75' : ''}">${fmtMoney(valorVisible)}</span>
-                        <span class="text-[9px] font-semibold tabular-nums pointer-events-none ${paid ? '' : 'soft-muted text-slate-500'}">${statusLabel}</span>
+                        <span class="text-[9px] font-semibold tabular-nums pointer-events-none">${fechaPagoTexto}</span>
                     </button>
                 `;
             }
@@ -1669,7 +1772,7 @@
                         </div>
                         <div>
                             <span class="block text-[10px] soft-muted text-slate-400">Saldo Restante</span>
-                            <strong class="text-xs font-bold text-sky-700 dark:text-sky-400 tabular-nums">${fmtMoney(restante)}</strong>
+                            <strong class="text-xs font-bold text-blue-700 dark:text-sky-400 tabular-nums">${fmtMoney(restante)}</strong>
                         </div>
                     </div>
 
@@ -1680,12 +1783,14 @@
             `;
         }
 
+        // Frente de ficha: nombre + interés + foquito rojo (<= 3 días o vencido) + fecha DD/MM/YY
         function renderLoanCard(loan) {
-            const isExpanded = expandedIds.has(loan.id);
+            const isExpanded = expandedIds.has(String(loan.id));
             const allPaid = (loan.cuotasPagadas || 0) >= (loan.numCuotas || 1);
             const daysLeft = daysToNextDue(loan);
             const showRedDot = !allPaid && daysLeft !== null && daysLeft <= 3;
             const interesVal = Number(loan.interes ?? loan.interesMensual ?? 0);
+            const freqLabel = formatFrecuenciaLabel(loan.frecuencia);
 
             const cardCls = allPaid
                 ? 'soft-surface bg-white border border-emerald-400/80 dark:border-emerald-600/70 ring-1 ring-emerald-500/20 rounded-2xl p-3.5 shadow-sm'
@@ -1698,10 +1803,13 @@
                 >
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-bold text-sm soft-heading truncate">${escHtml(loan.nombre)}</span>
-                                <span class="bg-sky-500/15 dark:bg-sky-400/20 text-sky-800 dark:text-sky-200 text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums shrink-0">
+                                <span class="text-[10px] font-bold text-blue-700 dark:text-sky-300 bg-blue-600/10 dark:bg-sky-500/15 px-1.5 py-0.5 rounded tabular-nums shrink-0">
                                     Int: ${interesVal}%
+                                </span>
+                                <span class="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 dark:bg-indigo-400/15 px-1.5 py-0.5 rounded shrink-0">
+                                    ${escHtml(freqLabel)}
                                 </span>
                                 ${showRedDot ? `<span class="dot-5px" title="${escHtml(dueTitle(daysLeft))}"></span>` : ''}
                             </div>
@@ -1715,7 +1823,7 @@
                                 <button
                                     type="button"
                                     onclick="finalizeLoanToHistory('${loan.id}', event)"
-                                    class="bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-semibold h-6 px-2 rounded-md transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold h-6 px-2 rounded-md transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
                                 >
                                     <i data-lucide="check" class="w-2.5 h-2.5 stroke-[2.25] shrink-0"></i>
                                     <span class="leading-none">Finalizar</span>
@@ -1750,16 +1858,40 @@
         function renderSeguimientoSection() {
             const container = document.getElementById('seguimientoCards');
             if (loans.length === 0) {
+                frozenLoanOrder = null;
                 container.innerHTML = `
                     <div class="soft-surface bg-white border border-dashed border-slate-300/80 dark:border-slate-700 rounded-2xl p-6 text-center space-y-2">
                         <p class="text-xs font-bold soft-heading">No hay préstamos en Seguimiento</p>
-                        <p class="text-[11px] soft-muted text-slate-500">Tocá <strong>+ Cargar</strong> arriba para registrar un cliente o pagaré.</p>
+                        <p class="text-[11px] soft-muted text-slate-500">Tocá <strong>+ Cargar</strong> arriba para registrar un cliente de forma Manual o por Pagaré.</p>
                     </div>
                 `;
                 return;
             }
 
-            container.innerHTML = getOrderedLoansForRender().map(renderLoanCard).join('');
+            const currentIds = new Set(loans.map(function (c) { return String(c.id); }));
+            const sortedIds = getSortedLoanIdsNow();
+
+            let orderedIds = sortedIds;
+            if (Array.isArray(frozenLoanOrder) && frozenLoanOrder.length > 0) {
+                const seen = new Set();
+                orderedIds = [];
+                frozenLoanOrder.forEach(function (id) {
+                    if (currentIds.has(id) && !seen.has(id)) {
+                        orderedIds.push(id);
+                        seen.add(id);
+                    }
+                });
+                sortedIds.forEach(function (id) {
+                    if (!seen.has(id)) {
+                        orderedIds.push(id);
+                        seen.add(id);
+                    }
+                });
+            }
+
+            const byId = new Map(loans.map(function (c) { return [String(c.id), c]; }));
+            const ordered = orderedIds.map(function (id) { return byId.get(id); }).filter(Boolean);
+            container.innerHTML = ordered.map(renderLoanCard).join('');
         }
 
         function renderHistorialSection() {
@@ -1778,6 +1910,8 @@
                 const prestado = Number(rec.saldoPrestado) || 0;
                 const devuelto = Number(rec.montoTotal) || 0;
                 const ganancia = Math.max(0, devuelto - prestado);
+                const hasDni = rec.dni && String(rec.dni).trim() !== '';
+                const hasTel = rec.telefono && String(rec.telefono).trim() !== '';
                 const pagosList = Array.isArray(rec.pagos) ? rec.pagos : [];
 
                 const cuotasDetalleHtml = pagosList.length > 0 ? `
@@ -1857,6 +1991,12 @@
                                     <span class="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">+${fmtMoney(ganancia)}</span>
                                 </div>
                                 ${cuotasDetalleHtml}
+                                ${(hasDni || hasTel) ? `
+                                    <div class="pt-1 border-t border-slate-200/60 dark:border-slate-800 text-[10px] soft-muted text-slate-400 flex items-center justify-between">
+                                        <span>${hasDni ? 'DNI: ' + escHtml(rec.dni) : ''}</span>
+                                        <span>${hasTel ? 'Tel: ' + escHtml(rec.telefono) : ''}</span>
+                                    </div>
+                                ` : ''}
                             </div>
                         ` : ''}
                     </div>
@@ -1944,9 +2084,168 @@
         }
 
         window.addEventListener('DOMContentLoaded', function () {
-            loadLocalState();
             renderDashboard();
         });
+        setInterval(function () { renderDashboard(); }, 30 * 60 * 1000);
+        setTimeout(function () {
+            if (!window.cloudApi) {
+                const m = document.getElementById('loginMsg');
+                if (m) m.textContent = 'No se pudo conectar con la nube. Revisá tu conexión a internet y recargá la página.';
+            }
+        }, 10000);
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAZn5e6jrwGfNtk0ov8HKyQ736OIzf5OHI",
+            authDomain: "fichaseguimiento.firebaseapp.com",
+            projectId: "fichaseguimiento",
+            storageBucket: "fichaseguimiento.firebasestorage.app",
+            messagingSenderId: "95928333880",
+            appId: "1:95928333880:web:7b1890dcf84691b08998cd"
+        };
+
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (initErr) {
+            console.error(initErr);
+            const m = document.getElementById('loginMsg');
+            if (m) m.textContent = 'Error al iniciar Firebase: ' + (initErr.message || initErr);
+            throw initErr;
+        }
+
+        const loginScreen = document.getElementById('loginScreen');
+        const loginMsg = document.getElementById('loginMsg');
+        const loginBtn = document.getElementById('loginBtn');
+
+        const remote = { activos: new Map(), historial: new Map() };
+        const lists = { activos: [], historial: [] };
+        let unsubs = [];
+
+        const stable = (v) => {
+            if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+            if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+            return JSON.stringify(v === undefined ? null : v);
+        };
+        const tsOf = (c) => Number((String(c.id).match(/_(\d{10,})/) || [])[1]) || 0;
+
+        function showLogin(msg, showBtn) {
+            document.body.classList.remove('cloud-ok');
+            loginScreen.classList.remove('hidden');
+            loginMsg.textContent = msg;
+            loginBtn.classList.toggle('hidden', !showBtn);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function pushToUi() {
+            const a = [...lists.activos].sort((x, y) => tsOf(x) - tsOf(y));
+            const h = [...lists.historial].sort((x, y) => (y.cancelOrder || tsOf(y)) - (x.cancelOrder || tsOf(x)));
+            window.setCloudData(a, h);
+        }
+
+        const ready = { activos: false, historial: false };
+
+        function listen(name) {
+            return onSnapshot(collection(db, name), (snap) => {
+                remote[name] = new Map();
+                lists[name] = snap.docs.map(d => {
+                    const data = d.data();
+                    remote[name].set(d.id, stable(data));
+                    return data;
+                });
+                pushToUi();
+                ready[name] = true;
+                if (ready.activos && ready.historial) {
+                    document.body.classList.add('cloud-ok');
+                    loginScreen.classList.add('hidden');
+                }
+            }, async (err) => {
+                console.error(err);
+                stopListening();
+                const mail = auth.currentUser && auth.currentUser.email ? auth.currentUser.email : 'esta cuenta';
+                try { await signOut(auth); } catch (e) {}
+                clearData();
+                showLogin('La cuenta ' + mail + ' no tiene permiso para ver estos datos.', true);
+            });
+        }
+
+        function stopListening() { unsubs.forEach(u => u()); unsubs = []; }
+
+        function clearData() {
+            document.body.classList.remove('cloud-ok');
+            remote.activos = new Map(); remote.historial = new Map();
+            lists.activos = []; lists.historial = [];
+            window.setCloudData([], []);
+        }
+
+        async function sync(active, history) {
+            const batch = writeBatch(db);
+            let ops = 0;
+            [['activos', active], ['historial', history]].forEach(([name, list]) => {
+                const ids = new Set();
+                list.forEach(item => {
+                    const id = String(item.id);
+                    ids.add(id);
+                    const clean = JSON.parse(JSON.stringify(item));
+                    if (remote[name].get(id) !== stable(clean)) {
+                        batch.set(doc(db, name, id), clean);
+                        ops++;
+                    }
+                });
+                remote[name].forEach((_, id) => {
+                    if (!ids.has(id)) { batch.delete(doc(db, name, id)); ops++; }
+                });
+            });
+            if (ops > 0) await batch.commit();
+        }
+
+        getRedirectResult(auth).catch((e) => {
+            console.error(e);
+            showLogin('No se pudo completar el inicio de sesión (' + (e && e.code ? e.code : 'error') + '). Intentá nuevamente.', true);
+        });
+
+        async function login() {
+            const provider = new GoogleAuthProvider();
+            try {
+                loginBtn.classList.add('hidden');
+                loginMsg.textContent = 'Abriendo acceso con Google…';
+                await signInWithPopup(auth, provider);
+            } catch (e) {
+                console.error(e);
+                const code = e && e.code ? e.code : '';
+                if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                    loginMsg.textContent = 'Redirigiendo a Google…';
+                    await signInWithRedirect(auth, provider);
+                    return;
+                }
+                showLogin('No se pudo iniciar sesión' + (code ? ' (' + code + ')' : '') + '. Tocá "Entrar con Google" para reintentar.', true);
+            }
+        }
+
+        async function logout() {
+            stopListening();
+            clearData();
+            showLogin('Sesión cerrada.', true);
+            await signOut(auth);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            stopListening();
+            clearData();
+            ready.activos = false; ready.historial = false;
+            if (!user) { showLogin('Iniciá sesión con tu cuenta de Google autorizada.', true); return; }
+            showLogin('Verificando acceso…', false);
+            unsubs = [listen('activos'), listen('historial')];
+        });
+
+        window.cloudApi = { login, logout, sync };
     </script>
 </body>
 </html>
