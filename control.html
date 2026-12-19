@@ -396,6 +396,31 @@
         </div>
     </div>
 
+    <!-- MODAL OCULTO: FICHAS SIN INTERÉS (0%) — DOBLE CLICK EN EL LOGO -->
+    <div id="zeroModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onclick="closeZeroModal()">
+        <div class="soft-surface bg-white border border-slate-200/90 rounded-2xl shadow-2xl p-4 w-full max-w-sm max-h-[85vh] flex flex-col space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h2 class="text-sm font-bold soft-heading truncate">Fichas sin interés (0%)</h2>
+                        <span id="zeroCountBadge" class="text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded tabular-nums shrink-0">0</span>
+                    </div>
+                    <p id="zeroTotalSub" class="text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5">Total pendiente: $0</p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeZeroModal()"
+                    aria-label="Cerrar"
+                    class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="zeroCards" class="space-y-2.5 overflow-y-auto pr-0.5 flex-1"></div>
+        </div>
+    </div>
+
     <!-- CONTENEDOR PRINCIPAL -->
     <div id="appMain" class="max-w-md mx-auto px-3 pt-20">
 
@@ -403,7 +428,12 @@
         <header id="topBar" class="fixed top-0 left-0 right-0 z-40 w-full bg-[#ffffff] dark:bg-[#0a0f1d] text-[#0f172a] dark:text-[#f1f5f9] border-b border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="max-w-md mx-auto px-3 h-14 flex items-center justify-between gap-2 bg-[#ffffff] dark:bg-[#0a0f1d]">
                 <div class="flex items-center gap-2 min-w-0">
-                    <div class="bg-bordo-700 text-white w-8 h-8 rounded-xl flex items-center justify-center shrink-0">
+                    <div
+                        id="appLogoTrigger"
+                        ondblclick="openZeroModal()"
+                        title="Cobranzas"
+                        class="bg-bordo-700 text-white w-8 h-8 rounded-xl flex items-center justify-center shrink-0 cursor-pointer select-none active:scale-95 transition"
+                    >
                         <i data-lucide="wallet" class="w-4 h-4"></i>
                     </div>
                     <div class="min-w-0">
@@ -724,8 +754,6 @@
             return Math.max(0, sum);
         }
 
-        // Calcula la ganancia neta de cada cuota cobrada considerando su monto efectivo (si hubo parcial)
-        // y prorrateando la ganancia total del préstamo de forma exacta
         function gananciaDeCuotaN(loan, n) {
             const prestado = Number(loan.saldoPrestado) || 0;
             const total = Number(loan.montoTotal) || prestado;
@@ -1103,7 +1131,7 @@
                     ]);
                     fechaRaw = findMatch([
                         /(?:Fecha(?:\s+de\s+(?:inicio|firma|emisi[oó]n))?|Firmado\s+el)[^\d]{0,15}([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})/i,
-                        /\b([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})\b/
+                        /([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})/
                     ]);
                     frecuenciaRaw = 'mensual';
                 }
@@ -1416,8 +1444,6 @@
             renderDashboard();
         }
 
-
-        // --- TOQUE SIMPLE: MARCA O DESMARCA CONSERVANDO MEMORIA DE FECHA Y POSICIÓN EN LISTA ---
         function handleCuotaTap(loanId, idx) {
             const loan = loans.find(function (l) { return l.id === loanId; });
             if (!loan) return;
@@ -1444,7 +1470,6 @@
             persistAndSync();
         }
 
-        // --- PULSACIÓN LARGA (650 ms): ABRE MODAL DE PAGO PARCIAL / AJUSTE / FECHA ---
         function clearCuotaHold() {
             if (holdTimer) {
                 clearTimeout(holdTimer);
@@ -1633,7 +1658,6 @@
             loan.cuotasMontos = montos;
             loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0) + nuevaGananciaExtra;
             if (nuevaGananciaExtra > 0) {
-                // Mantiene saldoPrestado intacto para que la ganancia neta refleje el recargo extra
                 loan.saldoPrestado = Number(loan.saldoPrestado) || 0;
             }
 
@@ -1723,7 +1747,6 @@
             persistAndSync();
         }
 
-        // Vista expandida: Saldo Prestado y Saldo Restante + cuotas (sin línea redundante de interés pactado)
         function renderExpandedDetails(loan) {
             const restante = getSaldoRestante(loan);
             const pagosArr = Array.isArray(loan.pagos) ? loan.pagos : [];
@@ -1783,7 +1806,6 @@
             `;
         }
 
-        // Frente de ficha: nombre + interés + foquito rojo (<= 3 días o vencido) + fecha DD/MM/YY
         function renderLoanCard(loan) {
             const isExpanded = expandedIds.has(String(loan.id));
             const allPaid = (loan.cuotasPagadas || 0) >= (loan.numCuotas || 1);
@@ -1855,9 +1877,68 @@
             `;
         }
 
+        function isZeroLoan(loan) {
+            return Number(loan && (loan.interes ?? loan.interesMensual ?? 0)) === 0;
+        }
+
+        function openZeroModal() {
+            closeCargarMenu();
+            closeProfitPopover();
+            closeHistPopover();
+            renderZeroSection();
+            const m = document.getElementById('zeroModal');
+            if (m) m.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeZeroModal() {
+            const m = document.getElementById('zeroModal');
+            if (m) m.classList.add('hidden');
+        }
+
+        function renderZeroSection() {
+            const container = document.getElementById('zeroCards');
+            const badge = document.getElementById('zeroCountBadge');
+            const sub = document.getElementById('zeroTotalSub');
+            if (!container) return;
+
+            const zeroLoans = loans.filter(isZeroLoan);
+            const zeroPending = zeroLoans.reduce(function (sum, item) {
+                return sum + getSaldoRestante(item);
+            }, 0);
+
+            if (badge) badge.textContent = String(zeroLoans.length);
+            if (sub) sub.textContent = 'Total pendiente: ' + fmtMoney(zeroPending);
+
+            if (zeroLoans.length === 0) {
+                container.innerHTML = `
+                    <div class="soft-inset bg-slate-50 border border-dashed border-slate-300/80 dark:border-slate-700 rounded-xl p-5 text-center space-y-1">
+                        <p class="text-xs font-bold soft-heading">No hay fichas al 0%</p>
+                        <p class="text-[11px] soft-muted text-slate-500">Cuando cargues un préstamo con <strong>0%</strong> de interés, se guardará acá de forma oculta.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const tsOf = function (c) {
+                const m = String(c.id).match(/_(\d{10,})/);
+                return m ? Number(m[1]) : 0;
+            };
+            const orderedZero = [...zeroLoans].sort(function (a, b) {
+                const da = daysToNextDue(a), db = daysToNextDue(b);
+                const ga = dueGroup(da), gb = dueGroup(db);
+                if (ga !== gb) return ga - gb;
+                if (ga < 2) return da - db;
+                return tsOf(b) - tsOf(a);
+            });
+
+            container.innerHTML = orderedZero.map(renderLoanCard).join('');
+        }
+
         function renderSeguimientoSection() {
             const container = document.getElementById('seguimientoCards');
-            if (loans.length === 0) {
+            const visibleLoans = loans.filter(function (l) { return !isZeroLoan(l); });
+            if (visibleLoans.length === 0) {
                 frozenLoanOrder = null;
                 container.innerHTML = `
                     <div class="soft-surface bg-white border border-dashed border-slate-300/80 dark:border-slate-700 rounded-2xl p-6 text-center space-y-2">
@@ -1868,8 +1949,8 @@
                 return;
             }
 
-            const currentIds = new Set(loans.map(function (c) { return String(c.id); }));
-            const sortedIds = getSortedLoanIdsNow();
+            const currentIds = new Set(visibleLoans.map(function (c) { return String(c.id); }));
+            const sortedIds = getSortedLoanIdsNow().filter(function (id) { return currentIds.has(id); });
 
             let orderedIds = sortedIds;
             if (Array.isArray(frozenLoanOrder) && frozenLoanOrder.length > 0) {
@@ -1889,7 +1970,7 @@
                 });
             }
 
-            const byId = new Map(loans.map(function (c) { return [String(c.id), c]; }));
+            const byId = new Map(visibleLoans.map(function (c) { return [String(c.id), c]; }));
             const ordered = orderedIds.map(function (id) { return byId.get(id); }).filter(Boolean);
             container.innerHTML = ordered.map(renderLoanCard).join('');
         }
@@ -2050,10 +2131,11 @@
         }
 
         function renderTopSummary() {
-            const pendingSum = loans.reduce(function (sum, item) {
+            const visibleLoans = loans.filter(function (l) { return !isZeroLoan(l); });
+            const pendingSum = visibleLoans.reduce(function (sum, item) {
                 return sum + getSaldoRestante(item);
             }, 0);
-            const remainingCuotas = loans.reduce(function (sum, item) {
+            const remainingCuotas = visibleLoans.reduce(function (sum, item) {
                 return sum + Math.max(0, (item.numCuotas || 0) - (item.cuotasPagadas || 0));
             }, 0);
 
@@ -2066,10 +2148,10 @@
             document.getElementById('statProfitAmount').textContent = fmtMoney(nowData.g);
             document.getElementById('statProfitCuotas').textContent = nowData.n + ' cuota' + (nowData.n === 1 ? '' : 's') + ' cobrada' + (nowData.n === 1 ? '' : 's');
 
-            document.getElementById('pillActivos').textContent = String(loans.length);
+            document.getElementById('pillActivos').textContent = String(visibleLoans.length);
             document.getElementById('pillFinalizados').textContent = String(historyRecords.length);
 
-            document.getElementById('badgeSeguimiento').textContent = String(loans.length);
+            document.getElementById('badgeSeguimiento').textContent = String(visibleLoans.length);
             document.getElementById('badgeHistorial').textContent = String(historyRecords.length);
         }
 
@@ -2077,6 +2159,7 @@
             renderTopSummary();
             renderProfitPopover();
             renderSeguimientoSection();
+            renderZeroSection();
             renderHistorialSection();
             switchTab(activeTab);
             updateThemeIcon();
