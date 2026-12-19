@@ -48,7 +48,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -75,7 +75,12 @@
             color: #f1f5f9;
         }
 
-        /* Indicador parpadeante rojo de 5px */
+        .ledger-meta {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            letter-spacing: 0.015em;
+            word-spacing: 0.08em;
+        }
+
         .dot-5px {
             display: inline-block;
             width: 5px;
@@ -294,7 +299,6 @@
             </div>
 
             <div class="space-y-2.5">
-                <!-- 1. Monto entregado -->
                 <div>
                     <label for="pMontoEntregado" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Monto entregado ($)</label>
                     <input
@@ -307,7 +311,6 @@
                     >
                 </div>
 
-                <!-- 2. Switch Pill fino (+ Prox. cuota / Nueva cuota) justo después del primer campo -->
                 <div>
                     <span class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Destino saldo</span>
                     <div class="soft-inset bg-slate-100 border border-slate-200/80 p-0.5 rounded-full grid grid-cols-2 gap-0.5">
@@ -330,7 +333,6 @@
                     </div>
                 </div>
 
-                <!-- 3. Interés (%) y Plazo: visibles únicamente cuando se selecciona "Nueva cuota" -->
                 <div id="pNuevaCuotaFields" class="hidden grid-cols-2 gap-2">
                     <div>
                         <label for="pInteres" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Int. (%)</label>
@@ -359,7 +361,6 @@
                     </div>
                 </div>
 
-                <!-- 4. Fecha de cobro -->
                 <div>
                     <label for="pFechaCobro" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Fecha cobro</label>
                     <input
@@ -1393,7 +1394,6 @@
             persistAndSync();
         }
 
-
         function formatDateShort(dt) {
             if (!(dt instanceof Date) || Number.isNaN(dt.getTime())) return '';
             return (
@@ -1670,7 +1670,7 @@
         }
 
         function finalizeLoanToHistory(loanId, ev) {
-            ev.stopPropagation();
+            if (ev) ev.stopPropagation();
             const idx = loans.findIndex(function (l) { return l.id === loanId; });
             if (idx === -1) return;
 
@@ -1741,14 +1741,14 @@
         }
 
         function deleteLoanCard(loanId, ev) {
-            ev.stopPropagation();
+            if (ev) ev.stopPropagation();
             loans = loans.filter(function (l) { return l.id !== loanId; });
             expandedIds.delete(loanId);
             persistAndSync();
         }
 
         function renderExpandedDetails(loan) {
-            const restante = getSaldoRestante(loan);
+            const total = Number(loan.montoTotal) || 0;
             const pagosArr = Array.isArray(loan.pagos) ? loan.pagos : [];
             const montos = getCuotasMontos(loan);
 
@@ -1790,12 +1790,12 @@
                 <div class="pt-2.5 mt-2.5 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5" onclick="event.stopPropagation()">
                     <div class="grid grid-cols-2 gap-2 soft-inset bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center">
                         <div>
-                            <span class="block text-[10px] soft-muted text-slate-400">Saldo Prestado</span>
+                            <span class="block text-[10px] soft-muted text-slate-400">Prestado</span>
                             <strong class="text-xs font-bold soft-heading tabular-nums">${fmtMoney(loan.saldoPrestado)}</strong>
                         </div>
                         <div>
-                            <span class="block text-[10px] soft-muted text-slate-400">Saldo Restante</span>
-                            <strong class="text-xs font-bold text-blue-700 dark:text-sky-400 tabular-nums">${fmtMoney(restante)}</strong>
+                            <span class="block text-[10px] soft-muted text-slate-400">Total</span>
+                            <strong class="text-xs font-bold text-blue-700 dark:text-sky-400 tabular-nums">${fmtMoney(total)}</strong>
                         </div>
                     </div>
 
@@ -1808,67 +1808,76 @@
 
         function renderLoanCard(loan) {
             const isExpanded = expandedIds.has(String(loan.id));
-            const allPaid = (loan.cuotasPagadas || 0) >= (loan.numCuotas || 1);
+            const numCuotas = Math.max(1, Number(loan.numCuotas) || 1);
+            const cuotasPagadas = Math.max(0, Math.min(numCuotas, Number(loan.cuotasPagadas) || 0));
+            const allPaid = cuotasPagadas >= numCuotas;
+            const restante = getSaldoRestante(loan);
             const daysLeft = daysToNextDue(loan);
             const showRedDot = !allPaid && daysLeft !== null && daysLeft <= 3;
             const interesVal = Number(loan.interes ?? loan.interesMensual ?? 0);
             const freqLabel = formatFrecuenciaLabel(loan.frecuencia);
 
             const cardCls = allPaid
-                ? 'soft-surface bg-white border border-emerald-400/80 dark:border-emerald-600/70 ring-1 ring-emerald-500/20 rounded-2xl p-3.5 shadow-sm'
+                ? 'soft-surface bg-white border border-emerald-500/75 dark:border-emerald-500/65 rounded-2xl p-3.5 shadow-sm'
                 : 'soft-surface bg-white border border-slate-200/90 hover:border-slate-300 dark:hover:border-slate-600 rounded-2xl p-3.5 shadow-sm';
+
+            const rightActionHtml = allPaid
+                ? `
+                    <button
+                        type="button"
+                        onclick="finalizeLoanToHistory('${loan.id}', event)"
+                        class="h-5 px-2 rounded-md border border-emerald-600/35 dark:border-emerald-500/40 bg-emerald-600/10 dark:bg-emerald-500/15 hover:bg-emerald-600 hover:text-white text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold transition inline-flex items-center justify-center whitespace-nowrap"
+                    >
+                        Finalizar
+                    </button>
+                `
+                : `
+                    <span class="text-sm font-extrabold text-bordo-700 dark:text-sky-400 tabular-nums leading-none">
+                        ${fmtMoney(restante)}
+                    </span>
+                `;
 
             return `
                 <div
                     onclick="toggleExpandCard('${loan.id}')"
                     class="${cardCls} cursor-pointer transition select-none"
                 >
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
+                            <div class="flex items-center gap-1.5 min-w-0">
                                 <span class="font-bold text-sm soft-heading truncate">${escHtml(loan.nombre)}</span>
-                                <span class="text-[10px] font-bold text-blue-700 dark:text-sky-300 bg-blue-600/10 dark:bg-sky-500/15 px-1.5 py-0.5 rounded tabular-nums shrink-0">
-                                    Int: ${interesVal}%
-                                </span>
-                                <span class="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 dark:bg-indigo-400/15 px-1.5 py-0.5 rounded shrink-0">
-                                    ${escHtml(freqLabel)}
-                                </span>
                                 ${showRedDot ? `<span class="dot-5px" title="${escHtml(dueTitle(daysLeft))}"></span>` : ''}
                             </div>
-                            <span class="text-xs soft-muted text-slate-500 tabular-nums block mt-0.5 truncate">
-                                ${escHtml(toCompactDate(loan.fechaRaw))}
-                            </span>
+                            <p class="ledger-meta text-[11px] font-medium soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
+                                ${escHtml(toCompactDate(loan.fechaRaw))} · ${escHtml(freqLabel)} · ${interesVal}%
+                            </p>
                         </div>
 
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            ${allPaid ? `
+                        <div class="flex flex-col items-end shrink-0">
+                            <div class="flex items-center gap-1.5">
+                                ${rightActionHtml}
                                 <button
                                     type="button"
-                                    onclick="finalizeLoanToHistory('${loan.id}', event)"
-                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold h-6 px-2 rounded-md transition inline-flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0"
+                                    onclick="openEditLoan('${loan.id}', event)"
+                                    title="Editar"
+                                    aria-label="Editar"
+                                    class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-85 transition inline-flex items-center justify-center p-0.5"
                                 >
-                                    <i data-lucide="check" class="w-2.5 h-2.5 stroke-[2.25] shrink-0"></i>
-                                    <span class="leading-none">Finalizar</span>
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5 stroke-[1.75]"></i>
                                 </button>
-                            ` : ''}
-                            <button
-                                type="button"
-                                onclick="openEditLoan('${loan.id}', event)"
-                                title="Editar"
-                                aria-label="Editar"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5 shrink-0"
-                            >
-                                <i data-lucide="pencil" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
-                            <button
-                                type="button"
-                                onclick="deleteLoanCard('${loan.id}', event)"
-                                title="Eliminar"
-                                aria-label="Eliminar"
-                                class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-80 transition inline-flex items-center justify-center p-0.5 shrink-0"
-                            >
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                            </button>
+                                <button
+                                    type="button"
+                                    onclick="deleteLoanCard('${loan.id}', event)"
+                                    title="Eliminar"
+                                    aria-label="Eliminar"
+                                    class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-85 transition inline-flex items-center justify-center p-0.5"
+                                >
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                                </button>
+                            </div>
+                            <span class="text-[10px] font-semibold soft-muted text-slate-400 tabular-nums mt-1">
+                                ${cuotasPagadas}/${numCuotas} cuotas
+                            </span>
                         </div>
                     </div>
 
@@ -2024,8 +2033,8 @@
                                     <p class="font-bold text-xs soft-heading truncate">${escHtml(rec.nombre)}</p>
                                     <i data-lucide="info" class="w-3 h-3 text-slate-400 shrink-0"></i>
                                 </div>
-                                <p class="text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
-                                    ${escHtml(toCompactDate(rec.fechaRaw))} • ${escHtml(toCompactDate(rec.fechaCancelRaw))}
+                                <p class="ledger-meta text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
+                                    ${escHtml(toCompactDate(rec.fechaRaw))} · ${escHtml(toCompactDate(rec.fechaCancelRaw))}
                                 </p>
                             </div>
 
