@@ -75,12 +75,7 @@
             color: #f1f5f9;
         }
 
-        .ledger-meta {
-            font-family: 'Space Grotesk', 'Inter', sans-serif;
-            letter-spacing: 0.015em;
-            word-spacing: 0.08em;
-        }
-
+        /* Indicador parpadeante rojo de 5px */
         .dot-5px {
             display: inline-block;
             width: 5px;
@@ -135,6 +130,12 @@
 
         body:not(.cloud-ok) > #appMain {
             display: none !important;
+        }
+    
+        .ledger-meta {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            letter-spacing: 0.015em;
+            word-spacing: 0.08em;
         }
     </style>
 </head>
@@ -299,6 +300,7 @@
             </div>
 
             <div class="space-y-2.5">
+                <!-- 1. Monto entregado -->
                 <div>
                     <label for="pMontoEntregado" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Monto entregado ($)</label>
                     <input
@@ -311,6 +313,7 @@
                     >
                 </div>
 
+                <!-- 2. Switch Pill fino (+ Prox. cuota / Nueva cuota) justo después del primer campo -->
                 <div>
                     <span class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Destino saldo</span>
                     <div class="soft-inset bg-slate-100 border border-slate-200/80 p-0.5 rounded-full grid grid-cols-2 gap-0.5">
@@ -333,6 +336,7 @@
                     </div>
                 </div>
 
+                <!-- 3. Interés (%) y Plazo: visibles únicamente cuando se selecciona "Nueva cuota" -->
                 <div id="pNuevaCuotaFields" class="hidden grid-cols-2 gap-2">
                     <div>
                         <label for="pInteres" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Int. (%)</label>
@@ -361,6 +365,7 @@
                     </div>
                 </div>
 
+                <!-- 4. Fecha de cobro -->
                 <div>
                     <label for="pFechaCobro" class="block text-[11px] font-semibold soft-muted text-slate-600 mb-1">Fecha cobro</label>
                     <input
@@ -755,6 +760,8 @@
             return Math.max(0, sum);
         }
 
+        // Calcula la ganancia neta de cada cuota cobrada considerando su monto efectivo (si hubo parcial)
+        // y prorrateando la ganancia total del préstamo de forma exacta
         function gananciaDeCuotaN(loan, n) {
             const prestado = Number(loan.saldoPrestado) || 0;
             const total = Number(loan.montoTotal) || prestado;
@@ -1132,7 +1139,7 @@
                     ]);
                     fechaRaw = findMatch([
                         /(?:Fecha(?:\s+de\s+(?:inicio|firma|emisi[oó]n))?|Firmado\s+el)[^\d]{0,15}([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})/i,
-                        /([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})/
+                        /\b([0-3]?\d[\/.-][01]?\d[\/.-]\d{4})\b/
                     ]);
                     frecuenciaRaw = 'mensual';
                 }
@@ -1394,6 +1401,7 @@
             persistAndSync();
         }
 
+
         function formatDateShort(dt) {
             if (!(dt instanceof Date) || Number.isNaN(dt.getTime())) return '';
             return (
@@ -1444,6 +1452,8 @@
             renderDashboard();
         }
 
+
+        // --- TOQUE SIMPLE: MARCA O DESMARCA CONSERVANDO MEMORIA DE FECHA Y POSICIÓN EN LISTA ---
         function handleCuotaTap(loanId, idx) {
             const loan = loans.find(function (l) { return l.id === loanId; });
             if (!loan) return;
@@ -1470,6 +1480,7 @@
             persistAndSync();
         }
 
+        // --- PULSACIÓN LARGA (650 ms): ABRE MODAL DE PAGO PARCIAL / AJUSTE / FECHA ---
         function clearCuotaHold() {
             if (holdTimer) {
                 clearTimeout(holdTimer);
@@ -1658,6 +1669,7 @@
             loan.cuotasMontos = montos;
             loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0) + nuevaGananciaExtra;
             if (nuevaGananciaExtra > 0) {
+                // Mantiene saldoPrestado intacto para que la ganancia neta refleje el recargo extra
                 loan.saldoPrestado = Number(loan.saldoPrestado) || 0;
             }
 
@@ -1670,7 +1682,7 @@
         }
 
         function finalizeLoanToHistory(loanId, ev) {
-            if (ev) ev.stopPropagation();
+            ev.stopPropagation();
             const idx = loans.findIndex(function (l) { return l.id === loanId; });
             if (idx === -1) return;
 
@@ -1741,12 +1753,13 @@
         }
 
         function deleteLoanCard(loanId, ev) {
-            if (ev) ev.stopPropagation();
+            ev.stopPropagation();
             loans = loans.filter(function (l) { return l.id !== loanId; });
             expandedIds.delete(loanId);
             persistAndSync();
         }
 
+        // Vista expandida: Saldo Prestado y Saldo Restante + cuotas (sin línea redundante de interés pactado)
         function renderExpandedDetails(loan) {
             const total = Number(loan.montoTotal) || 0;
             const pagosArr = Array.isArray(loan.pagos) ? loan.pagos : [];
@@ -2033,8 +2046,8 @@
                                     <p class="font-bold text-xs soft-heading truncate">${escHtml(rec.nombre)}</p>
                                     <i data-lucide="info" class="w-3 h-3 text-slate-400 shrink-0"></i>
                                 </div>
-                                <p class="ledger-meta text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
-                                    ${escHtml(toCompactDate(rec.fechaRaw))} · ${escHtml(toCompactDate(rec.fechaCancelRaw))}
+                                <p class="text-[11px] soft-muted text-slate-500 tabular-nums mt-0.5 truncate">
+                                    ${escHtml(toCompactDate(rec.fechaRaw))} • ${escHtml(toCompactDate(rec.fechaCancelRaw))}
                                 </p>
                             </div>
 
