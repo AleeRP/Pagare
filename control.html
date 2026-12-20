@@ -1815,6 +1815,29 @@
                     <div class="grid grid-cols-2 gap-1.5">
                         ${cuotasButtons}
                     </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button
+                            type="button"
+                            onclick="openEditLoan('${loan.id}', event)"
+                            title="Editar"
+                            aria-label="Editar"
+                            class="text-slate-600 dark:text-slate-300 opacity-60 hover:opacity-95 transition inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                            <span>Editar</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="deleteLoanCard('${loan.id}', event)"
+                            title="Eliminar"
+                            aria-label="Eliminar"
+                            class="text-slate-600 dark:text-slate-300 opacity-60 hover:opacity-95 transition inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
+                            <span>Eliminar</span>
+                        </button>
+                    </div>
                 </div>
             `;
         }
@@ -1867,27 +1890,7 @@
                         </div>
 
                         <div class="flex flex-col items-end shrink-0">
-                            <div class="flex items-center gap-1.5">
-                                ${rightActionHtml}
-                                <button
-                                    type="button"
-                                    onclick="openEditLoan('${loan.id}', event)"
-                                    title="Editar"
-                                    aria-label="Editar"
-                                    class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-85 transition inline-flex items-center justify-center p-0.5"
-                                >
-                                    <i data-lucide="pencil" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                                </button>
-                                <button
-                                    type="button"
-                                    onclick="deleteLoanCard('${loan.id}', event)"
-                                    title="Eliminar"
-                                    aria-label="Eliminar"
-                                    class="text-slate-600 dark:text-slate-300 opacity-50 hover:opacity-85 transition inline-flex items-center justify-center p-0.5"
-                                >
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 stroke-[1.75]"></i>
-                                </button>
-                            </div>
+                            ${rightActionHtml}
                             <span class="text-[10px] font-semibold soft-muted text-slate-400 tabular-nums mt-1">
                                 ${cuotasPagadas}/${numCuotas} cuotas
                             </span>
