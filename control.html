@@ -1677,27 +1677,41 @@ html.dark #splash{--bg:#080d1a;--ink:#f1f5f9;--ok:#10b981;--bar:#38bdf8;--track:
             if (!loan) return;
 
             const entregado = Number(document.getElementById('pMontoEntregado').value.replace(/\D/g, '')) || 0;
-            const adeudado = Math.max(0, partialTarget.cuotaMonto - entregado);
+            const diff = partialTarget.cuotaMonto - entregado;
             const box = document.getElementById('pSummary');
 
-            if (adeudado <= 0) {
-                box.textContent = 'Cubre el total de la cuota (' + fmtMoney(partialTarget.cuotaMonto) + ').';
+            if (diff === 0) {
+                box.textContent = fmtMoney(partialTarget.cuotaMonto);
                 return;
             }
 
+            if (diff < 0) {
+                const exceso = -diff;
+                const hasNext = (partialTarget.idx + 1) < (loan.numCuotas || 1);
+                if (partialDestino === 'proxima' && hasNext) {
+                    const nextBase = getCuotaValor(loan, partialTarget.idx + 1);
+                    const nextNew = Math.max(0, nextBase - exceso);
+                    box.textContent = '-' + fmtMoney(exceso) + ' → Prox. cuota: ' + fmtMoney(nextNew);
+                } else {
+                    box.textContent = '+' + fmtMoney(exceso);
+                }
+                return;
+            }
+
+            const adeudado = diff;
             if (partialDestino === 'proxima') {
                 const hasNext = (partialTarget.idx + 1) < (loan.numCuotas || 1);
                 if (hasNext) {
                     const nextBase = getCuotaValor(loan, partialTarget.idx + 1);
-                    box.textContent = 'Restante ' + fmtMoney(adeudado) + ' → Prox. cuota (' + fmtMoney(nextBase + adeudado) + ')';
+                    box.textContent = fmtMoney(adeudado) + ' → Prox. cuota: ' + fmtMoney(nextBase + adeudado);
                 } else {
-                    box.textContent = 'Restante ' + fmtMoney(adeudado) + ' → Nueva cuota al final (' + fmtMoney(adeudado) + ')';
+                    box.textContent = fmtMoney(adeudado) + ' → Nueva cuota: ' + fmtMoney(adeudado);
                 }
             } else {
                 const recargoPct = Math.max(0, Number(document.getElementById('pInteres').value) || 0);
                 const recargoMonto = Math.round(adeudado * (recargoPct / 100));
                 const nuevaTotal = adeudado + recargoMonto;
-                box.textContent = 'Restante ' + fmtMoney(adeudado) + ' + ' + recargoPct + '% = ' + fmtMoney(nuevaTotal);
+                box.textContent = fmtMoney(adeudado) + ' + ' + recargoPct + '% = ' + fmtMoney(nuevaTotal);
             }
         }
 
@@ -1725,14 +1739,15 @@ html.dark #splash{--bg:#080d1a;--ink:#f1f5f9;--ok:#10b981;--bar:#38bdf8;--track:
             const fechaFormateada = isoToDdmmyyyy(fechaIso);
             const idx = partialTarget.idx;
             const cuotaOriginal = partialTarget.cuotaMonto;
-            const adeudado = Math.max(0, cuotaOriginal - entregado);
+            const diff = cuotaOriginal - entregado;
 
             let montos = getCuotasMontos(loan).slice();
             montos[idx] = entregado;
 
             let nuevaGananciaExtra = 0;
 
-            if (adeudado > 0) {
+            if (diff > 0) {
+                const adeudado = diff;
                 if (partialDestino === 'proxima') {
                     if (idx + 1 < montos.length) {
                         montos[idx + 1] = montos[idx + 1] + adeudado;
@@ -1754,6 +1769,11 @@ html.dark #splash{--bg:#080d1a;--ink:#f1f5f9;--ok:#10b981;--bar:#38bdf8;--track:
                         montos.push(cuotaRenovada);
                     }
                     loan.numCuotas = montos.length;
+                }
+            } else if (diff < 0) {
+                const exceso = -diff;
+                if (partialDestino === 'proxima' && idx + 1 < montos.length) {
+                    montos[idx + 1] = Math.max(0, montos[idx + 1] - exceso);
                 }
             }
 
