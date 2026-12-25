@@ -1758,7 +1758,7 @@ html.dark #splash{--bg:#080d1a;--ink:#f1f5f9;--ok:#10b981;--bar:#38bdf8;--track:
             }
 
             loan.cuotasMontos = montos;
-            loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0) + nuevaGananciaExtra;
+            loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0);
             if (nuevaGananciaExtra > 0) {
                 // Mantiene saldoPrestado intacto para que la ganancia neta refleje el recargo extra
                 loan.saldoPrestado = Number(loan.saldoPrestado) || 0;
