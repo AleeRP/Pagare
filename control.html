@@ -138,8 +138,99 @@
             word-spacing: 0.08em;
         }
     </style>
+<style id="splash-css">
+#splash{--bg:#f4f6f9;--ink:#0f172a;--ok:#059669;--bar:#0284c7;--bar-end:#1d4ed8;--track:#e2e8f0;position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;transition:opacity .42s cubic-bezier(.22,1,.36,1)}
+html.dark #splash{--bg:#080d1a;--ink:#f1f5f9;--ok:#10b981;--bar:#38bdf8;--track:#1c2840}
+#splash.oculto{opacity:0;pointer-events:none}
+#splash .brand-stage{position:relative;width:100%;max-width:340px;height:120px;display:flex;align-items:center;justify-content:center}
+#splash .wallet-slot{position:relative;width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transform:translateX(86px)}
+#splash .wallet-svg{width:52px;height:52px;overflow:visible}
+#splash .wallet-flap{transform-origin:10px 22px}
+#splash .bill-in{position:absolute;left:22px;top:12px;width:22px;height:11px;border-radius:3px;border:1.5px solid var(--ok);opacity:0;pointer-events:none}
+#splash .brand-text-wrap{margin-left:14px;display:flex;flex-direction:column;gap:8px;opacity:0;min-width:168px}
+#splash .brand-title{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.1;white-space:nowrap}
+#splash .progress-track{height:2.5px;border-radius:999px;background:var(--track);overflow:hidden}
+#splash .progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--bar),var(--bar-end));transform:scaleX(0);transform-origin:left center}
+</style>
 </head>
 <body class="min-h-screen pb-12">
+    <!-- SPLASHSCREEN -->
+    <div id="splash" role="status" aria-label="Cargando Ficha cobranza">
+        <div class="brand-stage">
+            <div class="wallet-slot">
+                <div class="bill-in"></div><div class="bill-in"></div><div class="bill-in"></div>
+                <svg class="wallet-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true" stroke="var(--bar)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="7" y="15" width="34" height="24" rx="7" />
+                    <path class="wallet-flap" d="M10 15 L32 9 Q36 8 36 12 L36 15" />
+                    <circle cx="33" cy="27" r="2.2" fill="var(--bar)" stroke="none" />
+                </svg>
+            </div>
+            <div class="brand-text-wrap">
+                <div class="brand-title">Ficha cobranza</div>
+                <div class="progress-track"><div class="progress-fill"></div></div>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var splash = document.getElementById('splash');
+        function q(s) { return splash.querySelector(s); }
+        function anim(el, frames, o) {
+            o.fill = 'both';
+            o.easing = o.easing || 'cubic-bezier(0.22, 1, 0.36, 1)';
+            return el.animate ? el.animate(frames, o) : null;
+        }
+        var fill = q('.progress-fill'), inicio = Date.now(), listo = false;
+
+        anim(q('.wallet-slot'), [{ transform: 'translateX(86px)' }, { transform: 'translateX(86px)', offset: 0.22 }, { transform: 'translateX(0)' }], { duration: 950 });
+        [[34, -26], [42, -16], [30, -6]].forEach(function (p, i) {
+            anim(splash.querySelectorAll('.bill-in')[i], [
+                { opacity: 0, transform: 'translate(' + p[0] + 'px,' + p[1] + 'px) scale(0.88)' },
+                { opacity: 1, transform: 'translate(' + p[0] * 0.45 + 'px,' + p[1] * 0.45 + 'px) scale(1)', offset: 0.45 },
+                { opacity: 0, transform: 'translate(2px,6px) scale(0.45)' }
+            ], { duration: 560, delay: 260 + i * 140 });
+        });
+        anim(q('.wallet-flap'), [
+            { transform: 'rotate(-42deg) translateY(-4px)' },
+            { transform: 'rotate(-42deg) translateY(-4px)', offset: 0.62 },
+            { transform: 'rotate(4deg)', offset: 0.88 },
+            { transform: 'rotate(0deg)' }
+        ], { duration: 1180 });
+        anim(q('.brand-text-wrap'), [{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 380, delay: 980, easing: 'ease-out' });
+        var barra = anim(fill, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(0.9)' }], { duration: 8000, delay: 1120, easing: 'cubic-bezier(0.1, 0.7, 0.2, 1)' });
+
+        function ocultar() {
+            splash.classList.add('oculto');
+            setTimeout(function () { splash.remove(); }, 420);
+        }
+        // Completa la barra y cierra el splash (una sola vez)
+        function sesionLista() {
+            if (listo) return;
+            listo = true;
+            setTimeout(function () {
+                var desde = getComputedStyle(fill).transform;
+                if (barra) barra.cancel();
+                var fin = anim(fill, [{ transform: desde }, { transform: 'scaleX(1)' }], { duration: 300 });
+                if (fin) fin.onfinish = ocultar; else ocultar();
+            }, Math.max(0, 1400 - (Date.now() - inicio)));
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var btn = document.getElementById('loginBtn');
+            function revisar() {
+                // Datos cargados, o hace falta iniciar sesión
+                if (document.body.classList.contains('cloud-ok') || !btn || !btn.classList.contains('hidden')) sesionLista();
+            }
+            var obs = new MutationObserver(revisar);
+            obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            if (btn) obs.observe(btn, { attributes: true, attributeFilter: ['class'] });
+            revisar();
+        });
+        // Respaldo: si no hay conexión, no dejar la pantalla tapada
+        setTimeout(sesionLista, 12000);
+    })();
+    </script>
+
 
     <!-- PANTALLA DE ACCESO -->
     <div id="loginScreen" class="fixed inset-0 z-[60] bg-[#080d1a] flex items-center justify-center p-6">
@@ -1667,7 +1758,7 @@
             }
 
             loan.cuotasMontos = montos;
-            loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0);
+            loan.montoTotal = montos.reduce(function (s, v) { return s + v; }, 0) + nuevaGananciaExtra;
             if (nuevaGananciaExtra > 0) {
                 // Mantiene saldoPrestado intacto para que la ganancia neta refleje el recargo extra
                 loan.saldoPrestado = Number(loan.saldoPrestado) || 0;
